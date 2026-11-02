@@ -1,0 +1,117 @@
+# 00 — Project Memory
+
+Living record of decisions, changes, deferred ideas, and open questions for the CIVA Toolkit baseline. **Every change to any baseline doc gets a line here.** Newest entries on top within each section.
+
+---
+
+## 1. Document status
+
+| # | Document | Status | Batch | Last updated |
+|---|---|---|---|---|
+| 00 | MEMORY (this file) | Active | 1 | 2026-11-02 |
+| 01 | PRD | Final baseline v0.1.1 (F-50 → P2; CHI'26 R2/R4 evidence) | 1 | 2026-11-01 |
+| 02 | Architecture | Final baseline v0.1 | 2 | 2026-11-01 |
+| 03 | TRD | Final baseline v0.1.1 (PING/PONG split) | 2 | 2026-11-01 |
+| 04 | Backend Schema | Final baseline v0.1 | 3 | 2026-11-01 |
+| 05 | App Flow | Final baseline v0.1 | 3 | 2026-11-01 |
+| 06 | UI/UX Brief | Final baseline v0.1 | 3 | 2026-11-01 |
+| 07 | Testing Suite | Final baseline v0.1 | 4 | 2026-11-01 |
+| 08 | Development Rules | Final baseline v0.1 | 4 | 2026-11-01 |
+| 09 | Implementation Plan | Final baseline v0.1 | 4 | 2026-11-01 |
+| 10 | Build Plan (modules, CI, Quest testing) | Approved v0.1 | 5 | 2026-11-02 |
+
+Order is by dependency, not by importance: PRD → Architecture → TRD → Schema → Flow → UI/UX → Testing → Rules → Plan.
+
+---
+
+## 2. Change log
+
+| Date | Doc | Change |
+|---|---|---|
+| 2026-11-02 | 10, 02, 03, 08, 09, 00 | **Build plan approved:** new `10_BUILD_PLAN.md` (modules M0.1–M1.12, dev cycle, GitHub Actions, Quest ADB/CDP harness, 2-headset collab test levels L1–L4). TRD §2.3/§2.4/§9/TR-1 + ADR-13 for Windows-native worker (D-021); D-020 `gh issue` exception; Dev Rules §3/§13 + `CLAUDE.md` + `.claude/settings.json` updated; 09 points to 10. |
+| 2026-11-01 | 08, 00 | **New rule D-020:** Claude/AI assistants never run `git commit`, `git push`, open PRs, or otherwise write to GitHub on their own for this project; the user commits. Dev Rules §3 + §13 updated; enforced via project `CLAUDE.md` and `.claude/settings.json` deny rules. |
+| 2026-11-01 | all | **Baseline finalized:** headers changed from "draft for review" to "approved baseline" (PRD/TRD v0.1.1); status table updated; D-012..D-016 moved Proposed → Accepted (covered by baseline approval). Ready for the user to commit to GitHub. |
+| 2026-10-30 | 01 | PRD §2 evidence: added CHI'26 R2 (data cannot leave site) and R4 (setup > 10 s → abandoned) findings to P1/P3. |
+| 2026-10-30 | all | **Baseline v0.1 approved by user.** Further changes go through Dev Rules §1.6 / §7. |
+| 2026-10-30 | 07, 08, 09 | Batch 4 created: Testing v0.1 (pyramid, property tests P-1..P-8, TS⇄Py contract fixtures, integration I-1..I-10, image regression vs pvpython w/ FLIP/SSIM, reprojection-quality harness, pose-trace bots, netem profiles, nightly perf gates, system + user study protocol H1–H4, phase gates), Dev Rules v0.1 (golden rules, monorepo, trunk-based git, conventions, critical-area change rules, ADR + memory rules, DoD, flags, security, BSD-3), Implementation Plan v0.1 (P0–P5 tasks, Gantt, critical path, decision points; target IEEE VIS 2028). |
+| 2026-10-30 | 01 | F-50 undo/redo moved P3 → P2 to match Implementation Plan P2-8 and Testing P2 gate. |
+| 2026-10-30 | 04, 05, 06 | Batch 3 approved by user. |
+| 2026-10-30 | 04, 05, 06 | Batch 3 created: Backend Schema v0.1 (Postgres DDL, Loro doc schema w/ branches + merge rules by path, RenderSpec JSON + xxHash64 specHash, presence, byte-level media formats, G⇄W msgs, telemetry events), App Flow v0.1 (F1–F17 flows, 4 state machines, desktop parity, edge cases), UI/UX Brief v0.1 (zones, input intent map for controllers/hands/gaze-pinch/desktop, tools, panels, dmm type scale, avatars, divergence cues, merge UX, comfort, a11y). |
+| 2026-10-30 | 03 | TRD media type field: PING=4, PONG=5 (aligned with Schema §5.1). |
+| 2026-10-30 | 02, 03 | Batch 2 approved by user. |
+| 2026-10-30 | 02, 03 | Batch 2 created: Architecture v0.1 (3 planes, C4 diagrams, CRDT branch model, semantic merge, RenderSpec, view-cluster scheduler, tiers T0–T2, ADR-01..12) and TRD v0.1 (stack w/ min versions, device matrix, REST/sync/media/control interfaces, perf budgets, security, observability). |
+| 2026-10-30 | 01 | PRD v0.1 approved by user. |
+| 2026-10-30 | 00, 01 | Batch 1 created: memory file and PRD v0.1. |
+
+---
+
+## 3. Decision log (ADR index)
+
+Full ADRs will live in `02_ARCHITECTURE.md`. This is the index.
+
+| ID | Decision | Status | Why (short) |
+|---|---|---|---|
+| D-001 | Core thesis = **divergence-aware collaborative immersive SciVis** (C1 branchable pipeline state, C2 divergence-aware hybrid streaming, C3 divergence awareness UI) | Accepted | Only framing that ties an HCI problem (coupling/divergence) to a systems cost (rendering/bandwidth); no prior system does either piece for scivis pipelines. |
+| D-002 | VR-first, web-based (WebXR) client | Accepted | Avoid costly web→XR retrofit; one URL for Quest, Vision Pro, desktop. |
+| D-003 | Primary headset **Meta Quest 2**; Apple Vision Pro second (from Phase 2); HoloLens 2 dropped | Accepted | Quest 2: fullest WebXR + Chromium transports, weakest GPU (strongest case for server rendering). AVP: cross-vendor claim, gaze+pinch. HL2: discontinued, support ends Dec 2027, flaky WebXR. |
+| D-004 | Client-server with server-side rendering + client-side reprojection | Accepted | Standalone headset GPUs cannot render large VTI/VTU interactively; reprojection hides network latency. |
+| D-005 | Single NVIDIA workstation deployment; **no Redis** until >1 node | Accepted | Hardware available is one GPU workstation; Redis adds nothing on a single node. Trigger to add: second gateway or render node. **2026-11-02:** workstation = Windows desktop w/ NVIDIA GPU → see D-021. |
+| D-006 | Docs delivered in 4 batches with review gates | Accepted | User request. |
+| D-007 | Stack: three.js r184+ / R3F 9 / @react-three/xr 6 / uikit (WebGL2), Loro 1.9+, Node 24 + Fastify 5 Gateway, Python 3.12 + ParaView 6.0 EGL + PyNvVideoCodec 2 worker (pixi), Postgres 17, LiveKit 1.13 (voice), Caddy | Proposed (TRD v0.1) | See TRD §2. Exact pins at P0 bootstrap. |
+| D-008 | **Refinement of plan:** branches stored explicitly inside one Loro doc per session; Loro version history used for provenance/time travel (not one Loro fork per branch) | Proposed (Arch §7) | Everyone holds all branches → instant switch/diff/peek; one persistence unit. |
+| D-009 | Gateway compiles per-branch **RenderSpec**; worker is CRDT-free; `specHash` = state part of divergence | Proposed (ADR-05) | Single source of truth; renderer swappable. |
+| D-010 | One Render Worker per session; one pipeline per distinct RenderSpec; one wide-FOV centre view per cluster (not per eye) | Proposed (ADR-06) | Load data once; ≥2× fewer server renders. |
+| D-011 | Media goes client⇄worker directly via Caddy; custom binary protocol over WSS → WebTransport; H.264 colour + zstd u16 depth grid (256²) | Proposed (ADR-08/09) | Per-frame pose metadata, depth, no extra hop. |
+| D-017 | Primary paper target **IEEE VIS 2028 (TVCG)**, ~late Mar 2028 deadline (verify CFP); optional X-1 spin-off after P4 | Proposed (Plan §2) | Full C1–C4 system + study needs ~16 months; VIS 2027 too early. |
+| D-018 | P0 = risk spikes only (EGL+NVENC, WebCodecs→texture, T1 warp on Quest 2, e2e loop) with go/no-go decision points | Proposed (Plan §3) | Kill largest technical risks before building. |
+| D-019 | Study = within-subjects pairs, 3 conditions (forced-shared / forced-individual / divergence-aware) as scheduler *configurations* | Proposed (Testing §10, Dev Rules §9) | Same codebase serves all conditions; clean comparison. |
+| D-020 | **No autonomous GitHub writes by AI assistants:** Claude never runs `git commit`/`git push`, opens PRs, or creates branches/tags/releases for this project; the user commits everything. **Exception (2026-11-02):** Claude may run `gh issue …` (create/edit/comment/close issues); labels, milestones, PRs, commits, pushes stay with the user | Accepted | User rule (2026-11-01); keeps history and authorship under human control. |
+| D-021 | Dev/server box = **Windows + NVIDIA**; Render Worker native on Windows (ParaView WGL offscreen + NVENC), rest in Docker Desktop; x264 software encoder for CI (ADR-13) | Accepted (verify in M0.4) | Hardware available; NVIDIA OpenGL in WSL2 containers unreliable. |
+| D-022 | Work proceeds module-by-module per `10_BUILD_PLAN.md`; issues created for current + next phase only; Quest automated harness (ADB + CDP) built in M0.3 before feature work | Accepted | User request (2026-11-02): every step testable, on-device checks, fixed dev cycle. |
+| D-013 | Closed filter catalogue; each filter = JSON schema with params + merge rule (`packages/protocol/filters/`) | Accepted (Schema §2.3) | Predictable worker mapping and semantic merge. |
+| D-014 | Grab/scale changes *personal* view by default; "Move for everyone" toggles shared `dataTransform` | Accepted (Flow F12) | Avoids one user yanking the data for all. |
+| D-015 | Abstract avatars (head + hands, branch ring), no full body | Accepted (UI/UX §7) | Quest 2 cost, uncanny valley; enough for pointing/awareness. |
+| D-016 | Divergence cues fade when users are coupled — same coupling estimate drives UI and scheduler | Accepted (UI/UX §8) | Core C3 design idea; ties C2 and C3. |
+| D-012 | HTTPS via real subdomain → LAN IP + Let's Encrypt DNS-01 (Caddy); mkcert desktop-only | Accepted (TRD §3) | Headsets reject self-signed certs. |
+
+---
+
+## 4. Deferred directions (keep — user asked to revisit)
+
+| ID | Direction | Target venue | Notes |
+|---|---|---|---|
+| X-1 | **Systems-only paper:** multi-user shared depth-layered (VDI-style) remote rendering for WebXR scivis | IEEE VR, ACM MobiSys, ACM MMSys | Falls out of C2; can be split later with deeper network/scheduling evaluation. |
+| X-2 | **HCI-only paper:** branch/merge of visualization pipeline state in immersive collaboration | ACM CHI, CSCW | Falls out of C1+C3; needs a longer qualitative study. |
+| X-3 | Data-space-anchored provenance annotations that survive filter/branch changes | VIS / CHI | Gap G4 from research. |
+| X-4 | Per-user network-adaptive QoS and participation equity across heterogeneous links | IEEE VR / MMSys | Gap G5. |
+| X-5 | Asymmetric VR / desktop / mobile collaboration on the same pipeline | VIS / CSCW | Gap G6. Desktop mode is in MVP anyway. |
+| X-6 | VLM/LLM assistant inside the session | — | Explicitly out of scope now. |
+| X-7 | HPC / in-situ data source | SC workshops | Low priority; keep a data-source interface stub. |
+
+---
+
+## 5. Open questions
+
+| ID | Question | Owner | Needed by |
+|---|---|---|---|
+| Q-001 | Final product name (working name "CIVA Toolkit")? | Team | Batch 3 |
+| Q-002 | Exact GPU model / VRAM / NVENC generation of the workstation? Drives cluster cap (NVENC session limit), dataset limits. | Team | Batch 3 (TRD §5.4 still TBD) |
+| Q-007 | Domain name available for the workstation (for trusted HTTPS on headsets)? | Team | P0 |
+| Q-003 | Pilot datasets + domain partners for the user study (CFD? space weather? medical?) | Team | Batch 3 |
+| Q-004 | How many Quest 2 / AVP units available for multi-user tests? (study needs ≥ 2 Quest 2) | Team | P0 |
+| Q-005 | Full text of SIGGRAPH Asia 2025 RaaS poster (Choi et al.) — confirm it has no per-user divergence/shared-proxy logic. | Team (ACM DL access) | Before paper submission |
+| Q-006 | IRB timeline for the pairs study? Draft starts P0-10; approval needed before P2 pilots with recording. | PI | P2 |
+
+---
+
+## 6. Research notes (facts verified 2026-10-30)
+
+- No 2024–26 system found that combines **(a)** server-side rendering for WebXR, **(b)** multi-user per-user views, **(c)** branchable pipeline state, **(d)** divergence-driven render sharing.
+- CRDT sync in XR collaboration **is not new by itself** (CrossAtlas 2026 uses Yjs for VR+PC). Our novelty is *branching a dataflow pipeline* and *using divergence to allocate rendering*.
+- SIGGRAPH Asia 2025 RaaS poster uses an authoritative server with role priority + timestamps, native Unity/Unreal clients. Closest architecture.
+- RaivenTracks (arXiv 2608.14869, 2026) = branching version tree over vis pipeline specs, but conversational/desktop, single user.
+- VDI (Gupta, Günther et al., PacificVis'23; EGPGV'23 best paper) = single-viewer only.
+- WebGPU inside WebXR ships on none of our headsets (Oct 2026) → client renders with WebGL2.
+- WebSocket works on visionOS Safari; past failures were mixed-content/untrusted-cert issues. WebTransport in Safari since 26.4.
+- Vision Pro web: immersive-vr yes, immersive-ar **no**.
+- CHI'26 [R2] full text reviewed (arXiv 2602.02743v2): R2 privacy ("not by law allowed to upload the data") supports server-only rendering (pixels + depth, never raw data, to clients); R4 ("setup > 10 s → nobody will use it") suggests a time-to-join target. HCII'24 [R1] collaborative SUS = 32.78 exactly.
