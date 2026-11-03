@@ -1,0 +1,15 @@
+{
+  "name": "@civa/merge",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Pure-TS 3-way merge engine shared by client and gateway. Filled in P3.",
+  "license": "BSD-3-Clause",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json"
+  }
+}

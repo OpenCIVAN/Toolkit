@@ -1,0 +1,15 @@
+# Playwright + IWER, 2 emulated clients, worker on OSMesa ParaView + x264 (Build Plan §4).
+# STUB until M1.6 (client XR shell) and M1.5 (T0 stream) exist. Then add the pull_request trigger.
+name: e2e
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "e2e not wired yet; enabled in M1.6 (see docs/10_BUILD_PLAN.md §4)"

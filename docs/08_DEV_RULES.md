@@ -14,7 +14,7 @@ Short rules, strictly kept. If a rule blocks you, propose a change via PR to thi
 3. **One source of truth per thing.** State → CRDT (Gateway authoritative). Wire formats → `packages/protocol`. Filters → filter schemas. Decisions → ADRs + `00_MEMORY.md`.
 4. **Measure, don't guess.** Every new pipeline stage that adds latency gets a telemetry timestamp (Schema §6).
 5. **Small, reviewed, reversible.** Short-lived branches, small PRs, feature flags for unfinished work.
-6. **Docs move with code.** A PR that changes behaviour described in `Docs/baseline/` updates that doc and logs it in `00_MEMORY.md`.
+6. **Docs move with code.** A PR that changes behaviour described in `docs/` updates that doc and logs it in `00_MEMORY.md`.
 
 ---
 
@@ -33,7 +33,7 @@ civa/
 │   └── ui/                # uikit component library
 ├── bench/                 # pose-trace bots, traces, analysis notebooks (DuckDB)
 ├── deploy/                # docker compose files, Caddyfile, env templates
-├── docs/                  # = Docs/baseline (moved here at P0) + ADRs + guides
+├── docs/                  # baseline docs (moved from Docs/baseline at M0.1) + adr/ + spikes/ + guides
 └── .github/workflows/
 ```
 

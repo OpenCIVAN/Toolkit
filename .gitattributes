@@ -1,0 +1,14 @@
+* text=auto eol=lf
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+
+# Binary fixtures and media
+*.bin binary
+*.h264 binary
+*.png binary
+
+# Image-regression baselines live in Git LFS (Testing §6.1)
+services/render-worker/tests/regression/baselines/** filter=lfs diff=lfs merge=lfs -text
+
+pnpm-lock.yaml linguist-generated=true
+pixi.lock merge=binary linguist-language=YAML linguist-generated=true

@@ -1,0 +1,16 @@
+# Integration I-1..I-10, NVENC path, image regression on the self-hosted Windows GPU runner (Build Plan §4).
+# STUB until the runner is installed and M1.2 (gateway) + M1.12 (image regression) land.
+# Then: trigger on PRs labelled `gpu` + nightly, runs-on: [self-hosted, windows, gpu], and honour bench-lock.
+name: gpu
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "GPU jobs not wired yet; see docs/10_BUILD_PLAN.md §4"

@@ -8,7 +8,7 @@ Living record of decisions, changes, deferred ideas, and open questions for the 
 
 | # | Document | Status | Batch | Last updated |
 |---|---|---|---|---|
-| 00 | MEMORY (this file) | Active | 1 | 2026-11-02 |
+| 00 | MEMORY (this file) | Active | 1 | 2026-11-03 |
 | 01 | PRD | Final baseline v0.1.1 (F-50 → P2; CHI'26 R2/R4 evidence) | 1 | 2026-11-01 |
 | 02 | Architecture | Final baseline v0.1 | 2 | 2026-11-01 |
 | 03 | TRD | Final baseline v0.1.1 (PING/PONG split) | 2 | 2026-11-01 |
@@ -16,7 +16,7 @@ Living record of decisions, changes, deferred ideas, and open questions for the 
 | 05 | App Flow | Final baseline v0.1 | 3 | 2026-11-01 |
 | 06 | UI/UX Brief | Final baseline v0.1 | 3 | 2026-11-01 |
 | 07 | Testing Suite | Final baseline v0.1 | 4 | 2026-11-01 |
-| 08 | Development Rules | Final baseline v0.1 | 4 | 2026-11-01 |
+| 08 | Development Rules | Final baseline v0.1 (docs path after M0.1) | 4 | 2026-11-03 |
 | 09 | Implementation Plan | Final baseline v0.1 | 4 | 2026-11-01 |
 | 10 | Build Plan (modules, CI, Quest testing) | Approved v0.1 | 5 | 2026-11-02 |
 
@@ -28,6 +28,7 @@ Order is by dependency, not by importance: PRD → Architecture → TRD → Sche
 
 | Date | Doc | Change |
 |---|---|---|
+| 2026-11-03 | all, 08, 00 | **M0.1 monorepo bootstrap:** `Docs/baseline/*` moved to `docs/` (flat; P0-8); ADR-01..13 extracted from Arch §14 into `docs/adr/0001..0013-*.md` (the Arch §14 table stays the index); `docs/spikes/` added. Dev Rules §1.6 + §2 tree now say `docs/`. README + `CLAUDE.md` links updated. Tooling pins in D-023. |
 | 2026-11-02 | 10, 02, 03, 08, 09, 00 | **Build plan approved:** new `10_BUILD_PLAN.md` (modules M0.1–M1.12, dev cycle, GitHub Actions, Quest ADB/CDP harness, 2-headset collab test levels L1–L4). TRD §2.3/§2.4/§9/TR-1 + ADR-13 for Windows-native worker (D-021); D-020 `gh issue` exception; Dev Rules §3/§13 + `CLAUDE.md` + `.claude/settings.json` updated; 09 points to 10. |
 | 2026-11-01 | 08, 00 | **New rule D-020:** Claude/AI assistants never run `git commit`, `git push`, open PRs, or otherwise write to GitHub on their own for this project; the user commits. Dev Rules §3 + §13 updated; enforced via project `CLAUDE.md` and `.claude/settings.json` deny rules. |
 | 2026-11-01 | all | **Baseline finalized:** headers changed from "draft for review" to "approved baseline" (PRD/TRD v0.1.1); status table updated; D-012..D-016 moved Proposed → Accepted (covered by baseline approval). Ready for the user to commit to GitHub. |
@@ -68,6 +69,7 @@ Full ADRs will live in `02_ARCHITECTURE.md`. This is the index.
 | D-020 | **No autonomous GitHub writes by AI assistants:** Claude never runs `git commit`/`git push`, opens PRs, or creates branches/tags/releases for this project; the user commits everything. **Exception (2026-11-02):** Claude may run `gh issue …` (create/edit/comment/close issues); labels, milestones, PRs, commits, pushes stay with the user | Accepted | User rule (2026-11-01); keeps history and authorship under human control. |
 | D-021 | Dev/server box = **Windows + NVIDIA**; Render Worker native on Windows (ParaView WGL offscreen + NVENC), rest in Docker Desktop; x264 software encoder for CI (ADR-13) | Accepted (verify in M0.4) | Hardware available; NVIDIA OpenGL in WSL2 containers unreliable. |
 | D-022 | Work proceeds module-by-module per `10_BUILD_PLAN.md`; issues created for current + next phase only; Quest automated harness (ADB + CDP) built in M0.3 before feature work | Accepted | User request (2026-11-02): every step testable, on-device checks, fixed dev cycle. |
+| D-023 | **M0.1 tooling pins (TRD §1):** pnpm 10.28.0, Node 24 (`.nvmrc`), TypeScript 6.0.3 (not 7.x: typescript-eslint 8.72 supports TS < 6.1), ESLint 10.14 + typescript-eslint 8.72.1, Prettier 3.9.10, Vitest 5.1.0, markdownlint-cli2 0.24.0. Worker pixi env: Python 3.12, NumPy 2, pytest/ruff/mypy (`pixi.lock` generated on the first `pixi install`). ParaView 6 + PyNvVideoCodec + PyAV are added in spike M0.4, not M0.1, to keep CI light. `e2e.yml`/`gpu.yml`/`nightly.yml` are stubs until M1.6/M1.12/M1.11. MPL-2.0 `lightningcss` (build-time, via Vite) allowed in the licence check | Accepted | Exact pins at bootstrap per TRD §1; skeleton packages carry no runtime deps yet. |
 | D-013 | Closed filter catalogue; each filter = JSON schema with params + merge rule (`packages/protocol/filters/`) | Accepted (Schema §2.3) | Predictable worker mapping and semantic merge. |
 | D-014 | Grab/scale changes *personal* view by default; "Move for everyone" toggles shared `dataTransform` | Accepted (Flow F12) | Avoids one user yanking the data for all. |
 | D-015 | Abstract avatars (head + hands, branch ring), no full body | Accepted (UI/UX §7) | Quest 2 cost, uncanny valley; enough for pointing/awareness. |

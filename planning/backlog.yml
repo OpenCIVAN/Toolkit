@@ -1,0 +1,318 @@
+# Source of truth for GitHub issues (docs/10_BUILD_PLAN.md §3–§4).
+# P0 + P1 now; P2 is added at the P1 gate, P3+ at the P2 gate (D-022).
+# `pnpm issues` prints the gh commands (dry run); `pnpm issues -- --apply` creates missing issues.
+# Milestones and labels must exist first: run scripts/github/bootstrap.sh once (user only).
+
+milestones:
+  P0: 'P0 Foundation + risk spikes'
+  P1: 'P1 Single-user server-rendered XR'
+
+issues:
+  # ---------------------------------------------------------------- P0
+  - id: M0.1
+    title: Monorepo bootstrap
+    milestone: P0
+    labels: [area:infra, area:docs, type:feature]
+    goal: >-
+      pnpm workspaces (apps/*, packages/*), pixi worker env, ESLint/Prettier/ruff/mypy, Vitest/pytest,
+      CI + templates + backlog from Build Plan §4, CLAUDE.md, docs moved to docs/ with ADR files (Plan P0-7, P0-8).
+    acceptance:
+      - '`pnpm test` and `pixi run test` pass'
+      - '`ci.yml` green on the first push'
+    device: n/a
+    docs: [docs/00_MEMORY.md, docs/08_DEV_RULES.md, README.md, CLAUDE.md]
+
+  - id: M0.2
+    title: 'Dev box: Docker Desktop, Caddy, HTTPS, hello-WebXR cube'
+    milestone: P0
+    labels: [area:infra, area:client, type:feature, device:quest]
+    goal: >-
+      Docker Desktop + Caddy on the Windows box, domain + DNS-01 certificate (Q-007), and a spinning-cube WebXR page
+      served over HTTPS. Records GPU model / VRAM / NVENC limits (Q-002). Fallback until Q-007: adb reverse to localhost.
+    acceptance:
+      - Quest opens `https://…`, enters VR, no console errors (checked with M0.3)
+    device: Quest 2 via tools/quest (`quest:check <url>`)
+    docs: ['docs/00_MEMORY.md (Q-002, Q-007)', docs/03_TRD.md §5.4]
+    depends_on: [M0.1]
+
+  - id: M0.3
+    title: Quest test harness (tools/quest)
+    milestone: P0
+    labels: [area:infra, type:test, device:quest]
+    goal: >-
+      Node + Playwright harness over ADB + CDP (Build Plan §5): quest:devices, quest:open, quest:enter-vr,
+      quest:metrics (window.__civa.stats), quest:shot / quest:record (verify screencap vs scrcpy in immersive mode),
+      quest:check <url> --scenario <name> with JSON pass/fail.
+    acceptance:
+      - '`pnpm quest:check <url>` returns pass/fail + console + screenshot + fps'
+      - On the hello-WebXR page from M0.2 it reports fps ≥ 72 and no console errors
+    device: Quest 2 (developer mode, wireless ADB)
+    docs: [docs/10_BUILD_PLAN.md §5]
+    depends_on: [M0.2]
+
+  - id: M0.4
+    title: 'Spike TR-1: ParaView offscreen → readback → NVENC H.264 on Windows'
+    milestone: P0
+    labels: [area:worker, type:spike, gpu]
+    goal: >-
+      Add ParaView 6 + PyNvVideoCodec (+ PyAV x264 fallback) to the pixi env; render a VTI headless through a hidden
+      WGL window and encode H.264. Verifies or overturns ADR-13; fallback is WSL2 + Ubuntu (Build Plan §1).
+    acceptance:
+      - The produced `.h264` file plays
+      - 'Report in docs/spikes/: render / readback / encode ms on 256³ and 512³ VTI'
+    device: n/a (Windows GPU box)
+    docs: [docs/spikes/, 'docs/00_MEMORY.md (D-021, pins)', docs/02_ARCHITECTURE.md ADR-13]
+    depends_on: [M0.1]
+
+  - id: M0.5
+    title: 'Spike TR-3: WebCodecs decode → WebGL texture in WebXR'
+    milestone: P0
+    labels: [area:client, type:spike, device:quest]
+    goal: Decode a prerecorded H.264 clip with WebCodecs and show it on a quad in an immersive session.
+    acceptance:
+      - Clip plays on a quad in VR on Quest
+      - 'Report in docs/spikes/: decode-to-texture ms'
+    device: Quest 2 via tools/quest
+    docs: [docs/spikes/]
+    depends_on: [M0.3]
+
+  - id: M0.6
+    title: 'Spike TR-2: T1 mesh-warp of a recorded colour+depth frame'
+    milestone: P0
+    labels: [area:client, type:spike, device:quest]
+    goal: >-
+      Mesh-warp reprojection of a recorded colour + depth frame at 128² and 256² grids (AQ-1).
+      Decision point: if T1 > 3 ms on Quest 2, lower grid resolution or use foveated warp (Plan §3 P0).
+    acceptance:
+      - Quest holds 72 Hz
+      - 'Report in docs/spikes/: warp GPU ms at 128² and 256²; visual quality vs pose offset'
+    device: Quest 2 via tools/quest
+    docs: [docs/spikes/, docs/02_ARCHITECTURE.md AQ-1]
+    depends_on: [M0.3]
+
+  - id: M0.7
+    title: Throwaway end-to-end loop (pose → render → encode → WS → decode → reproject)
+    milestone: P0
+    labels: [area:client, area:worker, type:spike, device:quest, gpu]
+    goal: >-
+      Single-user loop wiring M0.4–M0.6 together. Decision point: if latency > 150 ms, investigate encode settings or
+      WebTransport earlier (Plan §3 P0). Code is throwaway; numbers are the output.
+    acceptance:
+      - 'First content-latency p50/p95 on Quest, reported in docs/spikes/'
+    device: Quest 2 via tools/quest
+    docs: [docs/spikes/, docs/00_MEMORY.md]
+    depends_on: [M0.4, M0.5, M0.6]
+
+  # ---------------------------------------------------------------- P1
+  - id: M1.1
+    title: 'packages/protocol: header codec, message types, TS + Py fixtures'
+    milestone: P1
+    labels: [area:protocol, type:feature]
+    goal: >-
+      16-byte media header codec and message types (Schema §5), TS encoder/decoder plus Python counterpart,
+      fixtures in packages/protocol/fixtures (Testing §4).
+    acceptance:
+      - Contract tests pass both ways (TS writes → Py reads, Py writes → TS reads)
+    device: n/a
+    docs: [docs/04_BACKEND_SCHEMA.md §5]
+    depends_on: [M0.7]
+
+  - id: M1.2
+    title: 'Gateway skeleton: Fastify, guest auth, sessions, datasets REST, Postgres + Drizzle'
+    milestone: P1
+    labels: [area:gateway, type:feature]
+    goal: REST per TRD §4.1 (guest auth, sessions, datasets), Postgres 17 + Drizzle migrations per Schema §1 (Plan P1-1).
+    acceptance:
+      - Integration I-1 (session create → worker starts → first frame) — session-create part green here
+    device: n/a
+    docs: [docs/04_BACKEND_SCHEMA.md §1, docs/03_TRD.md §4.1]
+    depends_on: [M1.1]
+
+  - id: M1.3
+    title: 'Worker: dataset indexing (VTI/VTU/VTP/p*/pvd)'
+    milestone: P1
+    labels: [area:worker, type:feature, gpu]
+    goal: Index arrays, ranges, bounds and timesteps; emit `dataset.indexed` (Plan P1-2).
+    acceptance:
+      - I-9 — every format indexes
+    device: n/a
+    docs: [docs/04_BACKEND_SCHEMA.md §5.5]
+    depends_on: [M1.1]
+
+  - id: M1.4
+    title: 'Worker filters (parent: one sub-task per filter)'
+    milestone: P1
+    labels: [area:worker, type:feature, gpu]
+    goal: >-
+      Pipeline adapters in render_worker/pipeline/. Each filter = schema (params, ranges, defaults, merge rule) +
+      worker adapter + image-regression case (Dev Rules §5). Order: source → colour-by + colour map → slice →
+      contour → clip → threshold → volume + TF.
+    acceptance:
+      - All sub-tasks closed; image regression vs pvpython (FLIP/SSIM) green for every filter
+    device: n/a
+    docs: [packages/protocol/filters/, docs/04_BACKEND_SCHEMA.md §2.3]
+    depends_on: [M1.3]
+
+  - id: M1.4.1
+    title: 'Filter: dataset source'
+    parent: M1.4
+    milestone: P1
+    labels: [area:worker, type:feature, gpu]
+    goal: Dataset source node adapter and schema.
+    acceptance: ['Image regression vs pvpython (FLIP mean ≤ 0.05, SSIM ≥ 0.97)']
+    device: n/a
+    docs: [packages/protocol/filters/]
+
+  - id: M1.4.2
+    title: 'Filter: colour-by + colour map'
+    parent: M1.4
+    milestone: P1
+    labels: [area:worker, type:feature, gpu]
+    goal: Colour-by array selection and colour map presets.
+    acceptance: ['Image regression vs pvpython (FLIP mean ≤ 0.05, SSIM ≥ 0.97)']
+    device: n/a
+    docs: [packages/protocol/filters/]
+
+  - id: M1.4.3
+    title: 'Filter: slice'
+    parent: M1.4
+    milestone: P1
+    labels: [area:worker, type:feature, gpu]
+    goal: Slice filter adapter and schema.
+    acceptance: ['Image regression vs pvpython (FLIP mean ≤ 0.05, SSIM ≥ 0.97)']
+    device: n/a
+    docs: [packages/protocol/filters/]
+
+  - id: M1.4.4
+    title: 'Filter: contour'
+    parent: M1.4
+    milestone: P1
+    labels: [area:worker, type:feature, gpu]
+    goal: Contour (isosurface) filter adapter and schema.
+    acceptance: ['Image regression vs pvpython (FLIP mean ≤ 0.05, SSIM ≥ 0.97)']
+    device: n/a
+    docs: [packages/protocol/filters/]
+
+  - id: M1.4.5
+    title: 'Filter: clip'
+    parent: M1.4
+    milestone: P1
+    labels: [area:worker, type:feature, gpu]
+    goal: Clip filter adapter and schema.
+    acceptance: ['Image regression vs pvpython (FLIP mean ≤ 0.05, SSIM ≥ 0.97)']
+    device: n/a
+    docs: [packages/protocol/filters/]
+
+  - id: M1.4.6
+    title: 'Filter: threshold'
+    parent: M1.4
+    milestone: P1
+    labels: [area:worker, type:feature, gpu]
+    goal: Threshold filter adapter and schema.
+    acceptance: ['Image regression vs pvpython (FLIP mean ≤ 0.05, SSIM ≥ 0.97)']
+    device: n/a
+    docs: [packages/protocol/filters/]
+
+  - id: M1.4.7
+    title: 'Filter: volume + transfer function'
+    parent: M1.4
+    milestone: P1
+    labels: [area:worker, type:feature, gpu]
+    goal: Volume rendering with transfer function.
+    acceptance: ['Image regression vs pvpython (FLIP mean ≤ 0.05, SSIM ≥ 0.97)']
+    device: n/a
+    docs: [packages/protocol/filters/]
+
+  - id: M1.5
+    title: Media channel v1 + T0 stream to a desktop browser
+    milestone: P1
+    labels: [area:protocol, area:worker, area:client, type:feature, gpu]
+    goal: >-
+      POSE_UP, FRAME, CONTROL, PING/PONG (Schema §5) over the worker media socket via Caddy; RenderSpec v1 +
+      `spec.diff` control channel (Plan P1-4, P1-5).
+    acceptance:
+      - Desktop browser shows the server render
+      - I-2 — edit → new frame ≤ 500 ms
+    device: n/a (desktop)
+    docs: ['docs/04_BACKEND_SCHEMA.md §3, §5']
+    depends_on: [M1.2, M1.4]
+
+  - id: M1.6
+    title: 'Client XR shell: R3F + @react-three/xr, input abstraction'
+    milestone: P1
+    labels: [area:client, type:feature, device:quest]
+    goal: XR shell with one input abstraction for controllers, hands, transient-pointer and mouse (Plan P1-6). Enables e2e.yml.
+    acceptance:
+      - IWER E2E — controller ray hits a panel
+      - Quest check passes
+    device: Quest 2 via tools/quest
+    docs: [docs/06_UIUX_BRIEF.md]
+    depends_on: [M0.3]
+
+  - id: M1.7
+    title: 'Remote view compositor in XR: T0 timewarp → T1 mesh warp, depth compositing'
+    milestone: P1
+    labels: [area:client, type:feature, device:quest]
+    goal: Decode, T0 timewarp, T1 mesh warp, depth compositing with the local scene (Plan P1-7).
+    acceptance:
+      - Quest holds 72 Hz
+      - Content latency ≤ 150 ms p95 on LAN
+    device: Quest 2 via tools/quest
+    docs: [docs/02_ARCHITECTURE.md §8.3]
+    depends_on: [M1.5, M1.6]
+
+  - id: M1.8
+    title: 'uikit panels: Pipeline, Properties, TF editor, wrist menu'
+    milestone: P1
+    labels: [area:client, type:feature, device:quest]
+    goal: '@civa/ui component library v1 and the Pipeline, Properties, TF editor and Data panels; wrist menu (Plan P1-8).'
+    acceptance:
+      - Change isovalue in VR → frame updates; screenshot attached
+    device: Quest 2 via tools/quest
+    docs: [docs/06_UIUX_BRIEF.md]
+    depends_on: [M1.7]
+
+  - id: M1.9
+    title: 'Tools: grab/scale, slice widget, probe'
+    milestone: P1
+    labels: [area:client, type:feature, device:quest]
+    goal: Navigate (grab/scale, personal view by default per D-014), slice widget, probe (Plan P1-9).
+    acceptance:
+      - Scripted IWER gestures pass
+      - Probe value matches the pvpython value
+    device: Quest 2 via tools/quest
+    docs: [docs/05_APP_FLOW.md F12]
+    depends_on: [M1.8]
+
+  - id: M1.10
+    title: Desktop mode (orbit, docked panels)
+    milestone: P1
+    labels: [area:client, type:feature]
+    goal: Same app on desktop with orbit controls and docked panels (Plan P1-10).
+    acceptance:
+      - Playwright desktop E2E passes
+    device: n/a (desktop Chrome)
+    docs: [docs/06_UIUX_BRIEF.md]
+    depends_on: [M1.8]
+
+  - id: M1.11
+    title: 'Telemetry: frame timestamps, NDJSON, DuckDB latency views'
+    milestone: P1
+    labels: [area:bench, area:client, area:worker, type:feature]
+    goal: End-to-end frame timestamps (Schema §6), NDJSON writer, DuckDB latency views (Plan P1-11). Enables nightly.yml.
+    acceptance:
+      - Latency report generated from a Quest run
+    device: Quest 2 via tools/quest
+    docs: [docs/04_BACKEND_SCHEMA.md §6]
+    depends_on: [M1.7]
+
+  - id: M1.12
+    title: Image-regression harness in CI
+    milestone: P1
+    labels: [area:worker, type:test, gpu]
+    goal: Reference images from plain pvpython, FLIP + SSIM comparison, baselines in Git LFS (Testing §6.1). Enables gpu.yml.
+    acceptance:
+      - Nightly job green
+    device: n/a
+    docs: [docs/07_TESTING.md §6.1]
+    depends_on: [M1.4.1]

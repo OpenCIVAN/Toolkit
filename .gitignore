@@ -1,0 +1,39 @@
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# Node
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+.vite/
+
+# Python / pixi
+.pixi/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Secrets (Dev Rules §10): only deploy/env.example is committed
+.env
+.env.*
+!deploy/env.example
+
+# Local data, never in git (Dev Rules §10)
+/data/
+bench/traces/
+bench/results/
+*.h264
+!**/fixtures/**/*.h264
+
+# GPU runner lock during studies (Testing §11)
+bench-lock
+
+# Claude Code local settings
+.claude/settings.local.json

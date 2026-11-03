@@ -1,0 +1,15 @@
+# Full E2E, bench subset, regression gates (Testing §8.4, Build Plan §4).
+# STUB until M1.11 (telemetry) and M1.12 (image regression). Then add a cron trigger and runs-on: [self-hosted, windows, gpu].
+name: nightly
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  nightly:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Nightly not wired yet; see docs/10_BUILD_PLAN.md §4"

@@ -1,0 +1,15 @@
+{
+  "name": "@civa/ui",
+  "version": "0.0.0",
+  "private": true,
+  "description": "uikit component library for spatial panels. Filled in M1.8.",
+  "license": "BSD-3-Clause",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json"
+  }
+}

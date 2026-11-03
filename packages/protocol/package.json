@@ -1,0 +1,15 @@
+{
+  "name": "@civa/protocol",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Single source of truth for wire formats: TS types, zod schemas, binary codecs, filter schemas, fixtures. Header codec lands in M1.1.",
+  "license": "BSD-3-Clause",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json"
+  }
+}
