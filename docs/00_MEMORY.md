@@ -28,6 +28,7 @@ Order is by dependency, not by importance: PRD → Architecture → TRD → Sche
 
 | Date | Doc | Change |
 |---|---|---|
+| 2026-11-03 | 00 | **Risk for ADR-13 / M0.4:** on the user's Windows work PC, Smart App Control (enforcing) blocks unsigned native files, e.g. `pixi run test` fails with `ImportError: DLL load failed while importing _socket: An Application Control policy has blocked this file`. Added Q-008. No decision change yet. |
 | 2026-11-03 | 00 | **M0.2 (code part):** hello-WebXR cube in `apps/client`, `window.__civa.stats` test hook, Caddy compose with `local`/`domain` site modes in `deploy/`. Client pins in D-024. Quest check, domain (Q-007) and GPU record (Q-002) still open. |
 | 2026-11-03 | all, 08, 00 | **M0.1 monorepo bootstrap:** `Docs/baseline/*` moved to `docs/` (flat; P0-8); ADR-01..13 extracted from Arch §14 into `docs/adr/0001..0013-*.md` (the Arch §14 table stays the index); `docs/spikes/` added. Dev Rules §1.6 + §2 tree now say `docs/`. README + `CLAUDE.md` links updated. Tooling pins in D-023. |
 | 2026-11-02 | 10, 02, 03, 08, 09, 00 | **Build plan approved:** new `10_BUILD_PLAN.md` (modules M0.1–M1.12, dev cycle, GitHub Actions, Quest ADB/CDP harness, 2-headset collab test levels L1–L4). TRD §2.3/§2.4/§9/TR-1 + ADR-13 for Windows-native worker (D-021); D-020 `gh issue` exception; Dev Rules §3/§13 + `CLAUDE.md` + `.claude/settings.json` updated; 09 points to 10. |
@@ -100,6 +101,7 @@ Full ADRs will live in `02_ARCHITECTURE.md`. This is the index.
 |---|---|---|---|
 | Q-001 | Final product name (working name "CIVA Toolkit")? | Team | Batch 3 |
 | Q-002 | Exact GPU model / VRAM / NVENC generation of the workstation? Drives cluster cap (NVENC session limit), dataset limits. | Team | Batch 3 (TRD §5.4 still TBD) |
+| Q-008 | Smart App Control (enforcing) on the Windows work PC blocks unsigned native libraries (conda-forge Python, and later ParaView / PyNvVideoCodec). Is the render-worker GPU box this machine? If so: can IT grant an exception, is there an unmanaged GPU/dev machine, or do we take the ADR-13 fallback (WSL2 / Linux)? Python tests run on CI (Linux) meanwhile. | Team / IT | M0.4 |
 | Q-007 | Domain name available for the workstation (for trusted HTTPS on headsets)? | Team | P0 |
 | Q-003 | Pilot datasets + domain partners for the user study (CFD? space weather? medical?) | Team | Batch 3 |
 | Q-004 | How many Quest 2 / AVP units available for multi-user tests? (study needs ≥ 2 Quest 2) | Team | P0 |
