@@ -1,0 +1,48 @@
+name: Module
+description: One module from docs/10_BUILD_PLAN.md §3. Each module ends in a test you can watch pass.
+labels: ['type:feature']
+body:
+  - type: input
+    id: module
+    attributes:
+      label: Module
+      description: Module id and name, e.g. "M1.2 Gateway skeleton"
+    validations:
+      required: true
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: What this module delivers and why.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance tests
+      description: The test that proves it (Build Plan §3) and any Testing IDs (I-*, P-*, image regression).
+    validations:
+      required: true
+  - type: textarea
+    id: device
+    attributes:
+      label: Device check
+      description: Quest check via tools/quest (scenario name), or "n/a" for non-XR modules. Note device + browser version.
+    validations:
+      required: true
+  - type: textarea
+    id: docs
+    attributes:
+      label: Docs touched
+      description: Baseline docs and 00_MEMORY.md entries this module changes.
+  - type: checkboxes
+    id: dod
+    attributes:
+      label: Definition of Done (Dev Rules §8)
+      options:
+        - label: Works in immersive mode on Quest 2 (or IWER for non-visual logic) and in desktop mode
+        - label: Tests per Dev Rules §8 table, CI green
+        - label: Telemetry for new latency stages
+        - label: Docs + 00_MEMORY.md updated if behaviour/decisions changed
+        - label: No new console errors/warnings in client
+        - label: 'Accessibility: reachable via select+point; text ≥ caption size; not colour-only'

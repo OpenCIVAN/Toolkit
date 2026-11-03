@@ -2,7 +2,7 @@
 
 **Collaborative Immersive Visualization & Analytics** (working name). A web-based, VR-first toolkit for exploring VTK scientific data (VTI, VTU, VTP) together, from a headset or a browser, with nothing to install and no local GPU.
 
-> **Status: planning complete, no code yet.** The baseline documents are final. Implementation starts with the P0 risk spikes in [`Docs/baseline/10_BUILD_PLAN.md`](Docs/baseline/10_BUILD_PLAN.md).
+> **Status: P0, monorepo bootstrapped (M0.1).** Packages are skeletons; the P0 risk spikes come next, module by module per [`docs/10_BUILD_PLAN.md`](docs/10_BUILD_PLAN.md).
 
 ## What it is
 
@@ -24,7 +24,7 @@ Browser clients (WebXR)  ──state + presence (Loro CRDT, WSS)──►  Gatew
  · Desktop               ──voice (WebRTC)────────────────────►  LiveKit
 ```
 
-Details: [`02_ARCHITECTURE.md`](Docs/baseline/02_ARCHITECTURE.md).
+Details: [`02_ARCHITECTURE.md`](docs/02_ARCHITECTURE.md).
 
 ## Tech stack
 
@@ -40,25 +40,25 @@ Details: [`02_ARCHITECTURE.md`](Docs/baseline/02_ARCHITECTURE.md).
 | Store | PostgreSQL |
 | Deploy | Docker Compose, Caddy (HTTPS); worker native on Windows |
 
-Minimum versions: [`03_TRD.md`](Docs/baseline/03_TRD.md).
+Minimum versions: [`03_TRD.md`](docs/03_TRD.md).
 
 ## Documentation
 
-All in [`Docs/baseline/`](Docs/baseline/). Read in this order:
+All in [`docs/`](docs/); ADRs in [`docs/adr/`](docs/adr/), spike reports in `docs/spikes/`. Read in this order:
 
 | # | Document | Purpose |
 |---|---|---|
-| 00 | [Memory](Docs/baseline/00_MEMORY.md) | Decisions, change log, open questions |
-| 01 | [PRD](Docs/baseline/01_PRD.md) | Problem, users, features, success metrics |
-| 02 | [Architecture](Docs/baseline/02_ARCHITECTURE.md) | Components, CRDT branching, scheduler, ADRs |
-| 03 | [TRD](Docs/baseline/03_TRD.md) | Stack, interfaces, performance budgets |
-| 04 | [Backend schema](Docs/baseline/04_BACKEND_SCHEMA.md) | Database, session document, wire formats |
-| 05 | [App flow](Docs/baseline/05_APP_FLOW.md) | User flows and states |
-| 06 | [UI/UX brief](Docs/baseline/06_UIUX_BRIEF.md) | Immersive-first interface |
-| 07 | [Testing](Docs/baseline/07_TESTING.md) | Test pyramid, evaluation plan |
-| 08 | [Dev rules](Docs/baseline/08_DEV_RULES.md) | Layout, git workflow, conventions |
-| 09 | [Implementation plan](Docs/baseline/09_IMPLEMENTATION_PLAN.md) | Phases P0–P5 and timeline |
-| 10 | [Build plan](Docs/baseline/10_BUILD_PLAN.md) | Modules, CI, Quest testing |
+| 00 | [Memory](docs/00_MEMORY.md) | Decisions, change log, open questions |
+| 01 | [PRD](docs/01_PRD.md) | Problem, users, features, success metrics |
+| 02 | [Architecture](docs/02_ARCHITECTURE.md) | Components, CRDT branching, scheduler, ADRs |
+| 03 | [TRD](docs/03_TRD.md) | Stack, interfaces, performance budgets |
+| 04 | [Backend schema](docs/04_BACKEND_SCHEMA.md) | Database, session document, wire formats |
+| 05 | [App flow](docs/05_APP_FLOW.md) | User flows and states |
+| 06 | [UI/UX brief](docs/06_UIUX_BRIEF.md) | Immersive-first interface |
+| 07 | [Testing](docs/07_TESTING.md) | Test pyramid, evaluation plan |
+| 08 | [Dev rules](docs/08_DEV_RULES.md) | Layout, git workflow, conventions |
+| 09 | [Implementation plan](docs/09_IMPLEMENTATION_PLAN.md) | Phases P0–P5 and timeline |
+| 10 | [Build plan](docs/10_BUILD_PLAN.md) | Modules, CI, Quest testing |
 
 ## Roadmap
 
@@ -71,10 +71,27 @@ All in [`Docs/baseline/`](Docs/baseline/). Read in this order:
 | P4 | Divergence-aware streaming and awareness cues |
 | P5 | Evaluation, release, paper |
 
+## Development
+
+Needs Node 24, pnpm 10 and [pixi](https://pixi.sh).
+
+```bash
+pnpm install
+pnpm test          # Vitest across all workspaces
+pnpm lint && pnpm format:check && pnpm typecheck
+```
+
+```bash
+cd services/render-worker
+pixi run test      # pytest; also: pixi run lint, pixi run typecheck
+```
+
+Layout: `apps/client`, `apps/gateway`, `packages/{protocol,merge,ui}`, `services/render-worker`, `tools/quest`, `bench`, `deploy` ([Dev Rules §2](docs/08_DEV_RULES.md)).
+
 ## Contributing
 
-Follow [`08_DEV_RULES.md`](Docs/baseline/08_DEV_RULES.md). Work goes module by module; every module ends in a test. Changes to the baseline docs are logged in `00_MEMORY.md`.
+Follow [`08_DEV_RULES.md`](docs/08_DEV_RULES.md). Work goes module by module; every module ends in a test. Changes to the baseline docs are logged in `00_MEMORY.md`.
 
 ## License
 
-BSD-3-Clause (planned).
+BSD-3-Clause, see [`LICENSE`](LICENSE).

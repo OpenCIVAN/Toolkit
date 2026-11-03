@@ -1,0 +1,20 @@
+{
+  // Lint repo docs. Rules turned off below match how the approved baseline docs are written.
+  "config": {
+    "default": true,
+    "MD013": false, // line length
+    "MD024": { "siblings_only": true }, // repeated headings across sections
+    "MD033": false, // inline HTML
+    "MD036": false, // emphasis used as heading (doc headers)
+    "MD040": false, // fenced code language (ASCII diagrams)
+    "MD034": false, // bare URLs in reference lists (PRD/TRD sources)
+    "MD060": false, // table column style
+    // Blank-line spacing rules: the approved baseline docs are compact; not worth a whitespace-only rewrite.
+    "MD022": false,
+    "MD031": false,
+    "MD032": false,
+    "MD058": false,
+  },
+  "globs": ["**/*.md"],
+  "ignores": ["**/node_modules/**", "**/.pixi/**", ".github/pull_request_template.md"],
+}
