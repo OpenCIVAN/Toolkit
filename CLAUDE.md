@@ -41,13 +41,6 @@ pixi run typecheck                              # mypy --strict
 pixi run format
 ```
 
-Backlog → GitHub issues:
-
-```bash
-pnpm issues                    # dry run: validate planning/backlog.yml, list issues
-pnpm issues -- --apply         # create missing issues (matched by "[M#.#]" title prefix)
-```
-
 `scripts/github/bootstrap.sh` creates labels and milestones. Only the user runs it.
 
 ## Where to look
