@@ -1,0 +1,493 @@
+{
+  "communities": {
+    "0": [
+      "eslint_config",
+      "package",
+      "package_description",
+      "package_devdependencies",
+      "package_devdependencies_eslint",
+      "package_devdependencies_eslint_js",
+      "package_devdependencies_globals",
+      "package_devdependencies_markdownlint_cli2",
+      "package_devdependencies_prettier",
+      "package_devdependencies_types_node",
+      "package_devdependencies_typescript",
+      "package_devdependencies_typescript_eslint",
+      "package_devdependencies_vitest",
+      "package_devdependencies_yaml",
+      "package_engines",
+      "package_engines_node",
+      "package_license",
+      "package_name",
+      "package_packagemanager",
+      "package_private",
+      "package_type",
+      "package_version",
+      "ref_eslint",
+      "ref_eslint_js",
+      "ref_globals",
+      "ref_markdownlint_cli2",
+      "ref_prettier",
+      "ref_types_node",
+      "ref_typescript",
+      "ref_typescript_eslint",
+      "ref_yaml"
+    ],
+    "1": [
+      "github_workflows_ci",
+      "github_workflows_ci_concurrency",
+      "github_workflows_ci_concurrency_cancel_in_progress",
+      "github_workflows_ci_concurrency_group",
+      "github_workflows_ci_defaults_run",
+      "github_workflows_ci_jobs",
+      "github_workflows_ci_jobs_py",
+      "github_workflows_ci_jobs_ts",
+      "github_workflows_ci_name",
+      "github_workflows_ci_on",
+      "github_workflows_ci_on_pull_request",
+      "github_workflows_ci_on_push",
+      "github_workflows_ci_permissions",
+      "github_workflows_ci_permissions_contents",
+      "github_workflows_ci_push_branches",
+      "github_workflows_ci_py_defaults",
+      "github_workflows_ci_py_name",
+      "github_workflows_ci_py_runs_on",
+      "github_workflows_ci_py_steps",
+      "github_workflows_ci_run_working_directory",
+      "github_workflows_ci_steps_run",
+      "github_workflows_ci_steps_uses",
+      "github_workflows_ci_steps_with",
+      "github_workflows_ci_ts_name",
+      "github_workflows_ci_ts_runs_on",
+      "github_workflows_ci_ts_steps",
+      "github_workflows_ci_with_cache",
+      "github_workflows_ci_with_manifest_path",
+      "github_workflows_ci_with_node_version_file"
+    ],
+    "2": [
+      "github_workflows_audit",
+      "github_workflows_audit_defaults_run",
+      "github_workflows_audit_jobs",
+      "github_workflows_audit_jobs_npm",
+      "github_workflows_audit_jobs_python",
+      "github_workflows_audit_name",
+      "github_workflows_audit_npm_runs_on",
+      "github_workflows_audit_npm_steps",
+      "github_workflows_audit_on",
+      "github_workflows_audit_on_pull_request",
+      "github_workflows_audit_on_schedule",
+      "github_workflows_audit_on_workflow_dispatch",
+      "github_workflows_audit_permissions",
+      "github_workflows_audit_permissions_contents",
+      "github_workflows_audit_pull_request_paths",
+      "github_workflows_audit_python_defaults",
+      "github_workflows_audit_python_runs_on",
+      "github_workflows_audit_python_steps",
+      "github_workflows_audit_run_working_directory",
+      "github_workflows_audit_schedule_cron",
+      "github_workflows_audit_steps_run",
+      "github_workflows_audit_steps_uses",
+      "github_workflows_audit_steps_with",
+      "github_workflows_audit_with_cache",
+      "github_workflows_audit_with_manifest_path",
+      "github_workflows_audit_with_node_version_file"
+    ],
+    "3": [
+      "apps_client_src_index",
+      "apps_client_src_index_package_name",
+      "apps_client_src_index_test",
+      "apps_client_vitest_config",
+      "apps_gateway_src_index",
+      "apps_gateway_src_index_package_name",
+      "apps_gateway_src_index_test",
+      "apps_gateway_vitest_config",
+      "packages_merge_src_index",
+      "packages_merge_src_index_package_name",
+      "packages_merge_src_index_test",
+      "packages_merge_vitest_config",
+      "packages_protocol_src_index",
+      "packages_protocol_src_index_protocol_version",
+      "packages_protocol_src_index_test",
+      "packages_protocol_vitest_config",
+      "packages_ui_src_index",
+      "packages_ui_src_index_package_name",
+      "packages_ui_src_index_test",
+      "packages_ui_vitest_config",
+      "ref_vitest",
+      "vitest_config"
+    ],
+    "4": [
+      "github_workflows_docs",
+      "github_workflows_docs_jobs",
+      "github_workflows_docs_jobs_markdown",
+      "github_workflows_docs_markdown_runs_on",
+      "github_workflows_docs_markdown_steps",
+      "github_workflows_docs_name",
+      "github_workflows_docs_on",
+      "github_workflows_docs_on_pull_request",
+      "github_workflows_docs_permissions",
+      "github_workflows_docs_permissions_contents",
+      "github_workflows_docs_pull_request_paths",
+      "github_workflows_docs_steps_name",
+      "github_workflows_docs_steps_run",
+      "github_workflows_docs_steps_uses",
+      "github_workflows_docs_steps_with",
+      "github_workflows_docs_with_args",
+      "github_workflows_docs_with_cache",
+      "github_workflows_docs_with_fail",
+      "github_workflows_docs_with_node_version_file"
+    ],
+    "5": [
+      "tsconfig_base",
+      "tsconfig_base_compileroptions",
+      "tsconfig_base_compileroptions_exactoptionalpropertytypes",
+      "tsconfig_base_compileroptions_forceconsistentcasinginfilenames",
+      "tsconfig_base_compileroptions_isolatedmodules",
+      "tsconfig_base_compileroptions_lib",
+      "tsconfig_base_compileroptions_module",
+      "tsconfig_base_compileroptions_moduleresolution",
+      "tsconfig_base_compileroptions_noemit",
+      "tsconfig_base_compileroptions_noimplicitoverride",
+      "tsconfig_base_compileroptions_nouncheckedindexedaccess",
+      "tsconfig_base_compileroptions_resolvejsonmodule",
+      "tsconfig_base_compileroptions_skiplibcheck",
+      "tsconfig_base_compileroptions_strict",
+      "tsconfig_base_compileroptions_target",
+      "tsconfig_base_compileroptions_types",
+      "tsconfig_base_compileroptions_verbatimmodulesyntax"
+    ],
+    "6": [
+      "apps_client_tsconfig",
+      "apps_client_tsconfig_extends",
+      "apps_client_tsconfig_include",
+      "apps_client_tsconfig_json_ref_tsconfig_base_json",
+      "apps_gateway_tsconfig",
+      "apps_gateway_tsconfig_extends",
+      "apps_gateway_tsconfig_include",
+      "packages_merge_tsconfig",
+      "packages_merge_tsconfig_extends",
+      "packages_merge_tsconfig_include",
+      "packages_protocol_tsconfig",
+      "packages_protocol_tsconfig_extends",
+      "packages_protocol_tsconfig_include",
+      "packages_ui_tsconfig",
+      "packages_ui_tsconfig_extends",
+      "packages_ui_tsconfig_include"
+    ],
+    "7": [
+      "planning_backlog",
+      "planning_backlog_issues",
+      "planning_backlog_issues_acceptance",
+      "planning_backlog_issues_depends_on",
+      "planning_backlog_issues_device",
+      "planning_backlog_issues_docs",
+      "planning_backlog_issues_goal",
+      "planning_backlog_issues_id",
+      "planning_backlog_issues_labels",
+      "planning_backlog_issues_milestone",
+      "planning_backlog_issues_parent",
+      "planning_backlog_issues_title",
+      "planning_backlog_milestones",
+      "planning_backlog_milestones_p0",
+      "planning_backlog_milestones_p1"
+    ],
+    "8": [
+      "github_issue_template_module",
+      "github_issue_template_module_attributes_description",
+      "github_issue_template_module_attributes_label",
+      "github_issue_template_module_attributes_options",
+      "github_issue_template_module_body",
+      "github_issue_template_module_body_attributes",
+      "github_issue_template_module_body_id",
+      "github_issue_template_module_body_type",
+      "github_issue_template_module_body_validations",
+      "github_issue_template_module_description",
+      "github_issue_template_module_labels",
+      "github_issue_template_module_name",
+      "github_issue_template_module_options_label",
+      "github_issue_template_module_validations_required"
+    ],
+    "9": [
+      "apps_client_package",
+      "apps_client_package_description",
+      "apps_client_package_exports",
+      "apps_client_package_license",
+      "apps_client_package_name",
+      "apps_client_package_private",
+      "apps_client_package_scripts",
+      "apps_client_package_scripts_test",
+      "apps_client_package_scripts_typecheck",
+      "apps_client_package_type",
+      "apps_client_package_version"
+    ],
+    "10": [
+      "apps_gateway_package",
+      "apps_gateway_package_description",
+      "apps_gateway_package_exports",
+      "apps_gateway_package_license",
+      "apps_gateway_package_name",
+      "apps_gateway_package_private",
+      "apps_gateway_package_scripts",
+      "apps_gateway_package_scripts_test",
+      "apps_gateway_package_scripts_typecheck",
+      "apps_gateway_package_type",
+      "apps_gateway_package_version"
+    ],
+    "11": [
+      "github_workflows_e2e",
+      "github_workflows_e2e_jobs",
+      "github_workflows_e2e_jobs_smoke",
+      "github_workflows_e2e_name",
+      "github_workflows_e2e_on",
+      "github_workflows_e2e_on_workflow_dispatch",
+      "github_workflows_e2e_permissions",
+      "github_workflows_e2e_permissions_contents",
+      "github_workflows_e2e_smoke_runs_on",
+      "github_workflows_e2e_smoke_steps",
+      "github_workflows_e2e_steps_run"
+    ],
+    "12": [
+      "github_workflows_gpu",
+      "github_workflows_gpu_integration_runs_on",
+      "github_workflows_gpu_integration_steps",
+      "github_workflows_gpu_jobs",
+      "github_workflows_gpu_jobs_integration",
+      "github_workflows_gpu_name",
+      "github_workflows_gpu_on",
+      "github_workflows_gpu_on_workflow_dispatch",
+      "github_workflows_gpu_permissions",
+      "github_workflows_gpu_permissions_contents",
+      "github_workflows_gpu_steps_run"
+    ],
+    "13": [
+      "github_workflows_nightly",
+      "github_workflows_nightly_jobs",
+      "github_workflows_nightly_jobs_nightly",
+      "github_workflows_nightly_name",
+      "github_workflows_nightly_nightly_runs_on",
+      "github_workflows_nightly_nightly_steps",
+      "github_workflows_nightly_on",
+      "github_workflows_nightly_on_workflow_dispatch",
+      "github_workflows_nightly_permissions",
+      "github_workflows_nightly_permissions_contents",
+      "github_workflows_nightly_steps_run"
+    ],
+    "14": [
+      "packages_merge_package",
+      "packages_merge_package_description",
+      "packages_merge_package_exports",
+      "packages_merge_package_license",
+      "packages_merge_package_name",
+      "packages_merge_package_private",
+      "packages_merge_package_scripts",
+      "packages_merge_package_scripts_test",
+      "packages_merge_package_scripts_typecheck",
+      "packages_merge_package_type",
+      "packages_merge_package_version"
+    ],
+    "15": [
+      "packages_protocol_package",
+      "packages_protocol_package_description",
+      "packages_protocol_package_exports",
+      "packages_protocol_package_license",
+      "packages_protocol_package_name",
+      "packages_protocol_package_private",
+      "packages_protocol_package_scripts",
+      "packages_protocol_package_scripts_test",
+      "packages_protocol_package_scripts_typecheck",
+      "packages_protocol_package_type",
+      "packages_protocol_package_version"
+    ],
+    "16": [
+      "packages_ui_package",
+      "packages_ui_package_description",
+      "packages_ui_package_exports",
+      "packages_ui_package_license",
+      "packages_ui_package_name",
+      "packages_ui_package_private",
+      "packages_ui_package_scripts",
+      "packages_ui_package_scripts_test",
+      "packages_ui_package_scripts_typecheck",
+      "packages_ui_package_type",
+      "packages_ui_package_version"
+    ],
+    "17": [
+      "package_scripts",
+      "package_scripts_format",
+      "package_scripts_format_check",
+      "package_scripts_licenses",
+      "package_scripts_lint",
+      "package_scripts_lint_md",
+      "package_scripts_test",
+      "package_scripts_test_watch",
+      "package_scripts_typecheck"
+    ],
+    "18": [
+      "ref_node_child_process",
+      "scripts_check_licenses",
+      "scripts_check_licenses_allowed",
+      "scripts_check_licenses_bylicense",
+      "scripts_check_licenses_raw",
+      "scripts_check_licenses_reviewed_exceptions",
+      "scripts_check_licenses_violations"
+    ],
+    "19": [
+      "prettierrc",
+      "prettierrc_printwidth",
+      "prettierrc_singlequote",
+      "prettierrc_trailingcomma"
+    ],
+    "20": [
+      "scripts_github_bootstrap",
+      "scripts_github_bootstrap_label",
+      "scripts_github_bootstrap_milestone",
+      "scripts_github_bootstrap_sh__entry"
+    ],
+    "21": [
+      "services_render_worker_render_worker_init",
+      "services_render_worker_render_worker_init_rationale_2",
+      "services_render_worker_tests_test_smoke",
+      "services_render_worker_tests_test_smoke_test_package_imports"
+    ],
+    "22": [
+      "pnpm_workspace",
+      "pnpm_workspace_packages"
+    ],
+    "23": [
+      "services_render_worker_render_worker_pipeline_init",
+      "services_render_worker_render_worker_pipeline_init_rationale_2"
+    ],
+    "24": [
+      "pkg_civa_render_worker"
+    ]
+  },
+  "cohesion": {
+    "0": 0.08817204301075268,
+    "1": 0.07635467980295567,
+    "2": 0.08615384615384615,
+    "3": 0.11255411255411256,
+    "4": 0.10526315789473684,
+    "5": 0.11764705882352941,
+    "6": 0.125,
+    "7": 0.13333333333333333,
+    "8": 0.14285714285714285,
+    "9": 0.18181818181818182,
+    "10": 0.18181818181818182,
+    "11": 0.18181818181818182,
+    "12": 0.18181818181818182,
+    "13": 0.18181818181818182,
+    "14": 0.18181818181818182,
+    "15": 0.18181818181818182,
+    "16": 0.18181818181818182,
+    "17": 0.2222222222222222,
+    "18": 0.2857142857142857,
+    "19": 0.5,
+    "20": 0.8333333333333334,
+    "21": 0.5,
+    "22": 1.0,
+    "23": 1.0,
+    "24": 1.0
+  },
+  "gods": [
+    {
+      "id": "tsconfig_base_compileroptions",
+      "label": "compilerOptions",
+      "degree": 16
+    },
+    {
+      "id": "ref_vitest",
+      "label": "vitest",
+      "degree": 13
+    },
+    {
+      "id": "planning_backlog_issues",
+      "label": "issues",
+      "degree": 11
+    },
+    {
+      "id": "package_scripts",
+      "label": "scripts",
+      "degree": 9
+    },
+    {
+      "id": "github_workflows_ci_jobs_py",
+      "label": "py",
+      "degree": 5
+    },
+    {
+      "id": "github_workflows_ci_steps_with",
+      "label": "with",
+      "degree": 5
+    },
+    {
+      "id": "github_workflows_audit_steps_with",
+      "label": "with",
+      "degree": 5
+    },
+    {
+      "id": "github_workflows_docs_markdown_steps",
+      "label": "steps",
+      "degree": 5
+    },
+    {
+      "id": "github_workflows_docs_steps_with",
+      "label": "with",
+      "degree": 5
+    },
+    {
+      "id": "apps_client_tsconfig_json_ref_tsconfig_base_json",
+      "label": "../../tsconfig.base.json",
+      "degree": 5
+    }
+  ],
+  "surprises": [
+    {
+      "source": "vitest@5.1.0",
+      "target": "vitest",
+      "source_files": [
+        "package.json",
+        "package.json"
+      ],
+      "confidence": "EXTRACTED",
+      "relation": "declares",
+      "note": "Bridges community 0 → community 3"
+    }
+  ],
+  "questions": [
+    {
+      "type": "bridge_node",
+      "question": "Why does `vitest` connect `Community 3` to `Community 0`?",
+      "why": "High betweenness centrality (0.022) - this node is a cross-community bridge."
+    },
+    {
+      "type": "isolated_nodes",
+      "question": "What connects `civa-render-worker` to the rest of the system?",
+      "why": "1 weakly-connected nodes found - possible missing edges."
+    },
+    {
+      "type": "low_cohesion",
+      "question": "Should `Community 0` be split into smaller, more focused modules?",
+      "why": "Cohesion score 0.08817204301075268 - nodes in this community are weakly interconnected."
+    },
+    {
+      "type": "bridge_node",
+      "question": "Why does `scripts` connect `Community 17` to `Community 0`?",
+      "why": "High betweenness centrality (0.009) - this node is a cross-community bridge."
+    },
+    {
+      "type": "low_cohesion",
+      "question": "Should `Community 1` be split into smaller, more focused modules?",
+      "why": "Cohesion score 0.07635467980295567 - nodes in this community are weakly interconnected."
+    },
+    {
+      "type": "low_cohesion",
+      "question": "Should `Community 2` be split into smaller, more focused modules?",
+      "why": "Cohesion score 0.08615384615384615 - nodes in this community are weakly interconnected."
+    },
+    {
+      "type": "low_cohesion",
+      "question": "Should `Community 3` be split into smaller, more focused modules?",
+      "why": "Cohesion score 0.11255411255411256 - nodes in this community are weakly interconnected."
+    }
+  ]
+}
