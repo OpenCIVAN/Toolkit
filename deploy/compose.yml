@@ -1,0 +1,34 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# CIVA services on the Windows box (Docker Desktop, ADR-13). The Render Worker runs natively, not here.
+# M0.2: Caddy serving the built client. Gateway, Postgres and LiveKit are added in M1.2 / M2.5.
+#
+#   pnpm --filter @civa/client build
+#   docker compose -f deploy/compose.yml --env-file deploy/.env up -d --build
+name: civa
+
+services:
+  caddy:
+    build:
+      context: ./caddy
+      args:
+        # Go module of the DNS provider for the DNS-01 challenge, e.g. github.com/caddy-dns/cloudflare.
+        # Empty = plain Caddy (local mode only).
+        DNS_MODULE: ${CIVA_DNS_MODULE:-}
+    restart: unless-stopped
+    ports:
+      - '80:80'
+      - '443:443'
+      - '443:443/udp'
+    environment:
+      CIVA_SITE_MODE: ${CIVA_SITE_MODE:-local}
+      CIVA_DOMAIN: ${CIVA_DOMAIN:-}
+      CIVA_DNS_PROVIDER: ${CIVA_DNS_PROVIDER:-}
+      CIVA_DNS_API_TOKEN: ${CIVA_DNS_API_TOKEN:-}
+    volumes:
+      - ../apps/client/dist:/srv/client:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:

@@ -13,7 +13,7 @@ CIVA Toolkit: a web-based, VR-first collaborative viewer for VTK data (VTI/VTU/V
 
 ## Project state
 
-P0. M0.1 (monorepo bootstrap) is done. Every package is still a skeleton with a smoke test. The worker pixi env has no ParaView yet; it arrives in spike M0.4. Next modules: M0.2 → M0.3 (Quest harness) → M0.4–M0.7 spikes. The backlog lives in `planning/backlog.yml`.
+P0. M0.1 (monorepo bootstrap) is done apart from a green CI run. M0.2 has its code part: `apps/client` is a hello-WebXR spinning cube (R3F + @react-three/xr) exposing `window.__civa.stats`, and `deploy/` runs Caddy in Compose. Still open for M0.2: the Quest check, the domain (Q-007) and the GPU record (Q-002). Other packages are skeletons; the worker pixi env has no ParaView until spike M0.4. Next: M0.3 (Quest harness) → M0.4–M0.7 spikes. The backlog lives in `planning/backlog.yml`; the GitHub issues are in `opencivan/toolkit`.
 
 ## Commands
 
@@ -21,6 +21,8 @@ JS/TS (pnpm workspaces, Node 24, run from the repo root):
 
 ```bash
 pnpm install
+pnpm dev                                     # client dev server (Vite, :5173)
+pnpm build                                   # build every workspace that has a build script
 pnpm test                                    # Vitest, all workspaces (root vitest.config.ts → projects)
 pnpm vitest run packages/protocol            # one workspace
 pnpm vitest run packages/protocol/src/index.test.ts -t "protocol version"   # one test
@@ -40,6 +42,14 @@ pixi run lint                                   # ruff check + format check
 pixi run typecheck                              # mypy --strict
 pixi run format
 ```
+
+Deploy (Docker Desktop on the Windows box; see `deploy/README.md`):
+
+```bash
+docker compose -f deploy/compose.yml --env-file deploy/.env up -d --build
+```
+
+For the Quest without a domain: `pnpm dev`, `adb reverse tcp:5173 tcp:5173`, then open `http://localhost:5173` in Quest Browser.
 
 `scripts/github/bootstrap.sh` creates labels and milestones. Only the user runs it.
 
@@ -76,6 +86,7 @@ CI: `ci.yml` (lint/typecheck/test, TS + Py), `docs.yml` (markdownlint + offline 
 - **VR-first:** a feature that only works on desktop is not done. The XR display loop never waits on network, disk or decode. No per-frame React re-renders (use `useFrame` + refs) and no per-frame allocations in three.js code.
 - **Wire protocol** changes only in `packages/protocol`: bump `PROTOCOL_VERSION`, add fixtures, update Schema §5, and make sure TS and Python tests both pass.
 - ParaView is accessed only through `render_worker/pipeline/` adapters. Python protocol code is tested against `packages/protocol` fixtures.
+- R3F's default camera calls `lookAt(0, 0, 0)` unless you pass a `rotation`. Desktop cameras at eye height must set one, or content at eye height falls out of view.
 - ESLint bans default exports except in `*.tsx` and config files, and bans `any`. TS is strict with `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes`. TypeScript is pinned to 6.0 because typescript-eslint doesn't support 7.x yet.
 - New latency stage ⇒ telemetry timestamp. Put units (`latencyMs`) and coordinate frames (`posData`, `posSession`, `posLocal`) in names.
 - SPDX header on every source file (`// SPDX-License-Identifier: BSD-3-Clause`, `#` for Python/TOML/shell). Never put tokens in URLs. Never log tokens, audio or raw dataset values.

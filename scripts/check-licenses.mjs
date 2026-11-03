@@ -19,14 +19,30 @@ const ALLOWED = new Set([
   'Unlicense',
 ]);
 
-/** Packages allowed despite a non-permissive licence, with the reason. */
+/** Packages allowed despite a non-permissive or unparseable licence field, with the reason. */
 const REVIEWED_EXCEPTIONS = new Map([
   // MPL-2.0 (file-level copyleft). Build-time CSS tool pulled in by Vite; never shipped or modified.
   ['lightningcss', 'build-time only via Vite'],
   ['lightningcss-linux-x64-gnu', 'build-time only via Vite'],
   ['lightningcss-linux-x64-musl', 'build-time only via Vite'],
   ['lightningcss-win32-x64-msvc', 'build-time only via Vite'],
+  // package.json says "SEE LICENSE IN LICENSE"; the LICENSE file is the MIT text (checked 2026-11-03, v6.6.32).
+  ['@react-three/xr', 'MIT text in LICENSE file'],
+  ['@pmndrs/xr', 'MIT text in LICENSE file'],
+  ['@pmndrs/handle', 'MIT text in LICENSE file'],
+  ['@pmndrs/pointer-events', 'MIT text in LICENSE file'],
 ]);
+
+/**
+ * Simple SPDX expressions without nesting: "A OR B" passes if any alternative is allowed,
+ * "A AND B" only if every part is allowed.
+ */
+function isAllowed(expression) {
+  return expression
+    .replace(/[()]/g, '')
+    .split(/\s+OR\s+/)
+    .some((alt) => alt.split(/\s+AND\s+/).every((part) => ALLOWED.has(part.trim())));
+}
 
 const raw = execFileSync('pnpm', ['licenses', 'list', '--json'], {
   encoding: 'utf8',
@@ -36,9 +52,7 @@ const byLicense = JSON.parse(raw);
 
 const violations = [];
 for (const [license, pkgs] of Object.entries(byLicense)) {
-  // SPDX expressions like "(MIT OR Apache-2.0)": accept if any alternative is allowed.
-  const options = license.replace(/[()]/g, '').split(/\s+OR\s+/);
-  if (options.some((l) => ALLOWED.has(l.trim()))) continue;
+  if (isAllowed(license)) continue;
   for (const pkg of pkgs) {
     if (!REVIEWED_EXCEPTIONS.has(pkg.name))
       violations.push(`${pkg.name}@${pkg.versions.join(',')}: ${license}`);
