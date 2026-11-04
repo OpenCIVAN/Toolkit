@@ -1,1 +1,0 @@
-{"nodes": [{"id": "pkg_civa_render_worker", "label": "civa-render-worker", "file_type": "code", "type": "package", "ecosystem": "python", "source_file": "services/render-worker/pyproject.toml", "source_location": "L1", "version": "0.0.0"}], "edges": []}
