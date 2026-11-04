@@ -1,6 +1,6 @@
 # 04 — Backend Schema
 
-**Version:** 0.1 (approved baseline) · **Date:** 2026-11-01
+**Version:** 0.2 (research-gap revision) · **Date:** 2026-11-04
 **Depends on:** `02_ARCHITECTURE.md`, `03_TRD.md` · **Feeds:** `05_APP_FLOW.md`, `07_TESTING.md`, `09_IMPLEMENTATION_PLAN.md`
 
 Five schemas, one per layer:
@@ -312,6 +312,21 @@ interface MergeRecord {
 
 Merge algorithm: materialize JSON of `base` (checkout `forkedAtFrontiers` of source), `ours` (target now), `theirs` (source now) → diff by stable node/point ids → auto-resolve or emit conflicts → user decisions → apply as normal CRDT ops on target → append `MergeRecord` → set source `status = 'merged'` (optional).
 
+#### Scientific validation after structural merge (planned requirement)
+
+Run validation after conflict decisions and before preview; re-run it before atomic commit against unchanged source/target versions. A changed version invalidates the preview and requires recomputation. No partial target mutation on failure.
+
+| Case | Required handling |
+|---|---|
+| Deleted upstream node with a surviving dependent filter | Reject dangling input and identify affected nodes; offer repair or cancellation |
+| Joint edits introduce a cycle or incompatible input type | Reject before execution; structural union is only a candidate |
+| Changed array, point/cell association, or component count | Check every dependent filter and color mapping against metadata; require explicit remapping |
+| Transfer-function edits with changed scalar range or normalization | Validate ordering/domain; display both mappings and require review of altered meaning |
+| Changed dataset/timestep invalidates a filter or annotation anchor | Reject unavailable inputs; mark anchors unresolved instead of silently relocating them |
+| Executable merge changes analysis interpretation | Show before/after preview and provenance; human approval records a decision, not a proof of semantic equivalence |
+
+Return structured issues with path, dependency, severity, and explanation. Record validation results and reviewed warnings with the merge. These are planned additions to the merge implementation, not existing API guarantees. Compare this stage with generic stable-ID three-way merging using the corpus in Testing §10.1.
+
 ### 2.8 Permissions (enforced by Gateway scratch-import, Arch §12)
 
 | Role | May modify |
@@ -461,7 +476,7 @@ type W2G =
   | { op: 'error'; code: string; message: string; branchId?: string };
 
 interface SchedulerConfig {
-  policy: 'per_user' | 'shared' | 'adaptive';      // study conditions map here
+  policy: 'per_user' | 'shared' | 'adaptive';      // rendering policy only; UI study factors are independent
   thetaT1: number; thetaT2: number;                // view-divergence thresholds
   hysteresisFactor: number; hysteresisMs: number;
   maxClusters: number; tickHz: number; predictionMs: number;
@@ -469,6 +484,10 @@ interface SchedulerConfig {
 ```
 
 ---
+
+### 5.6 Planned experiment configuration
+
+The current policy enum and SQL session-mode presets are insufficient for the revised controlled studies. Before implementing the study runner, add explicit versioned configuration for branching, awareness, simple-clustering versus adaptive scheduling, prediction, hysteresis, and tier adaptation. B1 must be reproducibly selectable without changing safety checks. Persist the full configuration in each run manifest. These are planned schema/protocol extensions; this documentation revision does not claim that the current wire contract implements them.
 
 ## 6. Telemetry schema
 
@@ -488,3 +507,16 @@ Files: `/data/traces/{runId}/{source}.ndjson` (rotated → Parquet after run). O
 | `gpu` | worker (1 Hz) | util, vramMB, encUtil |
 
 Derived metrics (DuckDB views): content latency = `t_displayed − pose sample time`; edit-to-pixels = `t_displayed(frame with docSeq ≥ s) − received_at(s)`; GPU-ms/user; Mbps/user; coupling timeline per pair.
+
+### 6.1 Required research instrumentation (planned, additive)
+
+Before P4 measurements, extend telemetry with a versioned run manifest and the following records. Existing events alone cannot support the proposed cost claims.
+
+- Run manifest: commit, hardware/browser, dataset/config hashes, codec/resolution/rate, scheduler settings, tier, branching and awareness flags, trace split, network profile, warm-up, seed, and clock-offset uncertainty.
+- Server cost: pipeline update, GPU rendering, encoding, scheduler CPU time, queue wait, and preview cost separately; unique encoded output bytes separately from sent bytes. Do not count a cluster render once for each recipient.
+- Per-connection traffic: actual outbound/inbound bytes, color/depth/control/keyframes, retransmissions where measurable, peek subscription, and proxy transport overhead. Report the measurement boundary when counters exclude TLS/IP overhead.
+- Sharing opportunities: canonical state equivalence, pose/quality eligibility, cluster membership duration, split reason, churn, fallback duration, and infeasible-budget events.
+- Fidelity: target-pose reference identifier, frame age, disocclusion estimate, ROI error, and dataset/task-specific feature errors; offline reference metrics are distinct from runtime estimates.
+- Merge validation: issue paths, dependency types, accepted warnings, preview versions, and commit/revalidation outcome.
+
+Normalize GPU cost by wall time and delivered valid frames as separate metrics; include frame rate and drop counts to prevent apparent savings from rendering fewer useful frames. Synchronize timestamps and report residual error before combining client and server latency records.

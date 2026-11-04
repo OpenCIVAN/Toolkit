@@ -1,6 +1,6 @@
 # 08 — Development Rules
 
-**Version:** 0.1 (approved baseline) · **Date:** 2026-11-01
+**Version:** 0.2 (research-gap revision) · **Date:** 2026-11-04
 **Applies to:** every contributor, human or AI assistant.
 
 Short rules, strictly kept. If a rule blocks you, propose a change via PR to this file — don't work around it.
@@ -192,3 +192,11 @@ Definition of Done:
 - Issues: one issue per task, linked to a phase milestone (Implementation Plan).
 - Weekly 30-min sync: phase progress, blockers, bench numbers, decisions → memory file.
 - Research notes (new related work found) go to `00_MEMORY.md` §6 with the URL and date.
+
+## 15. Research evidence and citation rules
+
+- Distinguish planned, implemented, tested, and empirically supported claims. Engineering targets are not results.
+- Every publication reference requires a matching primary record or author manuscript with title, authors, year, and a stable URL/DOI. Identify preprints, demos/posters, software, and book chapters accurately; never invent missing bibliographic fields.
+- Feature absence and numerical comparisons require full-text evidence. An abstract, repository, or unsuccessful search does not prove a competing system lacks a feature.
+- Keep source evidence and claim boundaries in PRD §§7 and 14. No first-system claim follows from a limited literature search.
+- Freeze primary comparisons and thresholds before held-out evaluation. Record failures and exclusions; do not replace negative results with target values.

@@ -1,6 +1,6 @@
 # CIVA Toolkit
 
-**Collaborative Immersive Visualization & Analytics** (working name). A web-based, VR-first toolkit for exploring VTK scientific data (VTI, VTU, VTP) together, from a headset or a browser, with nothing to install and no local GPU.
+**Collaborative Immersive Visualization & Analytics** (working name). A web-based, VR-first toolkit for exploring VTK scientific data (VTI, VTU, VTP) together, from a headset or a browser, with no application install and no local scientific-data rendering requirement. Clients still need a GPU for browser rendering and reprojection.
 
 > **Status: P0, monorepo bootstrapped (M0.1).** Packages are skeletons; the P0 risk spikes come next, module by module per [`docs/10_BUILD_PLAN.md`](docs/10_BUILD_PLAN.md).
 
@@ -13,8 +13,10 @@ Planned capabilities:
 - **Immersive engine:** server-side ParaView rendering, streamed in tiers T0 (stereo video), T1 (colour + depth) and T2 (depth layers).
 - **Collaboration:** real-time shared pipeline state, avatars, pointing, spatial voice, roles, annotations.
 - **Branching:** fork the analysis, compare, and merge with a server-rendered preview.
-- **Divergence-aware streaming:** users looking at the same state share one server render; those who diverge get their own.
+- **Adaptive streaming (planned):** users with equal render states and quality-compatible views may share rendering; independent analysis remains separate. Rendering/encoding savings and actual network traffic will be measured separately.
 - **Devices:** Meta Quest 2 (primary), Apple Vision Pro (from phase 2), desktop browser.
+
+The research contribution is a hypothesis about coordinating analysis branching, awareness, and render allocation, not a demonstrated novelty claim. See [candidate contributions and verified precedents](docs/01_PRD.md) and the [controlled evaluation plan](docs/07_TESTING.md).
 
 ## Architecture
 

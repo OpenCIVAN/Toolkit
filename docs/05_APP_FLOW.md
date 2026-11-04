@@ -1,6 +1,6 @@
 # 05 — App Flow
 
-**Version:** 0.1 (approved baseline) · **Date:** 2026-11-01
+**Version:** 0.2 (research-gap revision) · **Date:** 2026-11-04
 **Depends on:** `01_PRD.md`, `02_ARCHITECTURE.md`, `04_BACKEND_SCHEMA.md` · **Feeds:** `06_UIUX_BRIEF.md`, `07_TESTING.md`
 
 Flows are written VR-first. Desktop differences are noted per flow. Feature IDs (F-xx) refer to the PRD.
@@ -164,7 +164,7 @@ stateDiagram-v2
 - Non-owners leaving: session continues; their private branches remain viewable.
 
 ### F17 — Study mode (researcher)
-- Session `mode = study_shared | study_individual | study_adaptive` sets `SchedulerConfig.policy` and hides controls that would break the condition (e.g., fork disabled in shared).
+- Legacy `study_shared | study_individual | study_adaptive` presets represent bundled demonstrations, not isolated causal comparisons. Planned study configuration separates branching enabled, awareness enabled, and rendering policy; log the full configuration. The controlled comparisons are defined in Testing §10.
 - Researcher console (desktop): start/stop run (`runs` row), condition, task timer, markers for task phases; all into telemetry.
 
 ---
@@ -208,7 +208,7 @@ stateDiagram-v2
   [*] --> Unassigned: media connect
   Unassigned --> Shared: first pose, compatible cluster exists
   Unassigned --> Solo: no compatible cluster
-  Shared --> Solo: specHash differs OR Dv > 1.25θ for 300 ms OR quality guard
+  Shared --> Solo: state mismatch OR quality violation OR sustained view divergence
   Solo --> Shared: same specHash AND Dv < θ for 300 ms AND budget ok
   Shared --> Shared: cluster merge (budget)
   Solo --> [*]: disconnect
