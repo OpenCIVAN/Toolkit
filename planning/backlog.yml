@@ -1,6 +1,6 @@
 # Source of truth for GitHub issues (docs/10_BUILD_PLAN.md §3–§4).
 # P0 + P1 now; P2 is added at the P1 gate, P3+ at the P2 gate (D-022).
-# `pnpm issues` prints the gh commands (dry run); `pnpm issues -- --apply` creates missing issues.
+# The issues themselves live on GitHub (opencivan/toolkit); this file is the planning copy. Titles/ids there differ slightly (e.g. M1.4a vs M1.4.1).
 # Milestones and labels must exist first: run scripts/github/bootstrap.sh once (user only).
 
 milestones:

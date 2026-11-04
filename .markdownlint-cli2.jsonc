@@ -16,5 +16,10 @@
     "MD058": false,
   },
   "globs": ["**/*.md"],
-  "ignores": ["**/node_modules/**", "**/.pixi/**", ".github/pull_request_template.md"],
+  "ignores": [
+    "**/node_modules/**",
+    "**/.pixi/**",
+    "graphify-out/**",
+    ".github/pull_request_template.md",
+  ],
 }

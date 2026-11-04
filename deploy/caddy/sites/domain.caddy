@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Real subdomain pointing at the workstation's LAN IP, certificate via DNS-01 (Q-007).
+{$CIVA_DOMAIN} {
+	tls {
+		dns {$CIVA_DNS_PROVIDER} {env.CIVA_DNS_API_TOKEN}
+	}
+	import client
+}

@@ -37,3 +37,6 @@ bench-lock
 
 # Claude Code local settings
 .claude/settings.local.json
+
+# Graphify output (generated; rebuild with `graphify update .`)
+graphify-out/

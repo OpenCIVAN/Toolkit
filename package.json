@@ -10,6 +10,8 @@
     "node": ">=24"
   },
   "scripts": {
+    "dev": "pnpm --filter @civa/client dev",
+    "build": "pnpm -r --if-present build",
     "test": "vitest run",
     "test:watch": "vitest",
     "lint": "eslint .",
@@ -17,8 +19,7 @@
     "format:check": "prettier --check .",
     "typecheck": "pnpm -r --if-present typecheck",
     "lint:md": "markdownlint-cli2",
-    "licenses": "node scripts/check-licenses.mjs",
-    "issues": "node scripts/github/create-issues.mjs"
+    "licenses": "node scripts/check-licenses.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

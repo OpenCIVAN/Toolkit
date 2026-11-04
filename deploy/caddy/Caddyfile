@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: BSD-3-Clause
+# Site mode comes from CIVA_SITE_MODE: "local" (desktop dev, Caddy's internal CA) or
+# "domain" (real subdomain → LAN IP, Let's Encrypt via DNS-01; needed by headsets, D-012).
+
+(client) {
+	encode zstd gzip
+	root * /srv/client
+	try_files {path} /index.html
+	file_server
+	header /assets/* Cache-Control "public, max-age=31536000, immutable"
+}
+
+import sites/{$CIVA_SITE_MODE:local}.caddy
