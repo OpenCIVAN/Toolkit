@@ -1,6 +1,6 @@
 # 03 — Technical Requirements Document (TRD)
 
-**Version:** 0.1.1 (approved baseline) · **Date:** 2026-11-01
+**Version:** 0.2 (research-gap revision) · **Date:** 2026-11-04
 **Depends on:** `01_PRD.md`, `02_ARCHITECTURE.md` · **Feeds:** `04_BACKEND_SCHEMA.md`, `07_TESTING.md`, `08_DEV_RULES.md`, `09_IMPLEMENTATION_PLAN.md`
 
 ---
@@ -211,6 +211,12 @@ Full binary layouts are frozen in `04_BACKEND_SCHEMA.md`.
 | **Total** | **~61–95** |
 
 Head-motion latency is excluded: reprojection runs every display frame using the newest pose.
+
+### 5.1.1 Research measurement boundary
+
+Performance budgets below are engineering targets, not measured results. Compare scheduler policies with matched tier, resolution, codec, refresh rate, network, and fidelity constraints. Measure rendering, encoding, scheduler overhead, and end-to-end latency separately. Equal RenderSpecs and camera proximity are necessary compatibility tests, not evidence of scientific fidelity. Budget pressure must never merge incompatible states (Architecture §8).
+
+Unique encoded output differs from actual per-connection traffic. Unicast reuse can reduce render/encode work while leaving aggregate egress proportional to recipient count. No aggregate bandwidth reduction is required without a separate measured mechanism. Peek and fallback overhead remain part of the total.
 
 ### 5.2 Bandwidth per stream (T1, target ≤ 30 Mbps)
 

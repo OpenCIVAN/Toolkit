@@ -40,3 +40,6 @@ bench-lock
 
 # Graphify output (generated; rebuild with `graphify update .`)
 graphify-out/
+
+# Quest harness output (screenshots, recordings, JSON results)
+quest-out/

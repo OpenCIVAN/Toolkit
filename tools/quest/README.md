@@ -1,5 +1,67 @@
 # Quest test harness
 
-ADB + CDP harness for automated checks on Meta Quest headsets. Built in M0.3; design in `docs/10_BUILD_PLAN.md` §5.
+ADB + CDP harness for automated checks on Meta Quest headsets (M0.3). Design: `docs/10_BUILD_PLAN.md` §5. It drives Quest Browser over the DevTools protocol (`playwright-core`, no browser download) and uses `adb` for device control and screenshots.
 
-Planned commands: `quest:devices`, `quest:open <url>`, `quest:enter-vr`, `quest:metrics`, `quest:shot`, `quest:record`, `quest:check <url> --scenario <name>`.
+## One-time setup (you, on the PC the headset is plugged into)
+
+1. Meta developer mode on, USB cable connected, "Allow USB debugging" accepted in the headset.
+2. [Android platform-tools](https://developer.android.com/tools/releases/platform-tools) with `adb` on `PATH` (or pass `--adb <path>`). `adb devices` must list the Quest as `device`.
+3. Node 22.18+ (24 recommended) and `pnpm install` at the repo root. The CLI runs TypeScript directly; there is no build step.
+4. Wireless (optional): `adb tcpip 5555`, then `adb connect <quest-ip>:5555`.
+
+## Commands
+
+Run from the repo root as `pnpm quest:<command>`; output is JSON on stdout.
+
+| Command | What it does |
+|---|---|
+| `quest:devices` | List adb devices (serial, state, model) |
+| `quest:open <url>` | Open a URL in Quest Browser |
+| `quest:enter-vr` | Click **Enter VR** on the open page (a CDP click counts as a user gesture) |
+| `quest:metrics` | Print `window.__civa.stats` of the open page (fps, frame ms, in-XR) |
+| `quest:shot` | `adb screencap` into `quest-out/`; flags a mostly-black capture |
+| `quest:record [--seconds 15]` | Record the display with `scrcpy` (needs scrcpy on `PATH`) |
+| `quest:check <url> --scenario <name>` | Run a scenario; prints a JSON report; exit code 1 on failure |
+
+The first time a command needs the page it runs `adb forward tcp:9222 localabstract:chrome_devtools_remote`. For a `localhost` URL, `check` also runs `adb reverse` for that port, so the Quest can reach your dev server over USB.
+
+```bash
+pnpm dev                                                # in one terminal
+pnpm quest:check http://localhost:5173 --scenario hello-webxr   # in another
+```
+
+### Options
+
+`--no-wake` (do not hold the keep-awake override; by default the harness broadcasts `prox_close` so the headset behaves as if worn while it runs, and releases it afterwards), `--serial <id>` (needed with several headsets), `--profile quest|desktop`, `--min-fps <n>`, `--sample-seconds <n>`, `--strict` (console warnings fail), `--out <dir>` (default `quest-out/`), `--endpoint <url>` (skip adb; e.g. desktop Chrome started with `--remote-debugging-port=9222`), `--no-adb`, `--adb <path>`.
+
+### Report
+
+`check` prints and saves (to `quest-out/<time>-<scenario>.json`) `{ pass, scenario, url, profile, device, fps, inXr, checks[], console{failing, warnings, known}, screenshot{path, blackRatio, suspectBlack}, startedAt, durationMs }`.
+
+- **Pass** = every check passes and no console error or uncaught exception. Warnings only count with `--strict`.
+- The known `THREE.Clock … deprecated` warning (upstream R3F, D-024) is listed under `console.known` and never fails. Add other accepted warnings to `KNOWN_CONSOLE` in `src/result.ts`, with a reason in `docs/00_MEMORY.md`.
+- `screenshot.suspectBlack: true` means the capture is nearly all black, so do not use it as evidence; `screencap` often cannot see an immersive session. Use `quest:record` instead.
+
+## Scenarios
+
+| Name | Checks |
+|---|---|
+| `hello-webxr` | page loads; `window.__civa` appears; page is visible and receiving animation frames; (quest profile) Enter VR makes `inXr` true; average fps ≥ 72 (quest) or ≥ 30 (desktop), compared after rounding |
+
+Scenarios live in `src/scenarios/`. Collaboration scenarios (`join-and-see`, `shared-edit`, …) arrive in P2 (`tests/collab/scenarios/`).
+
+## Tests
+
+```bash
+pnpm vitest run tools/quest
+```
+
+Unit tests use a fake `adb` and a PNG built in the test. The integration test drives `check` against headless Chromium (same protocol as Quest Browser). It needs a Chromium build: set `CIVA_CHROMIUM_PATH`, or have Playwright's browser cache installed; otherwise those tests are skipped.
+
+## What is not verified yet
+
+Nothing here has run on a real headset. The first device run should confirm: that `connectOverCDP` attaches to Quest Browser through the forwarded socket, that the Enter VR click starts a session, whether `screencap` shows an immersive session (Build Plan §5 asks M0.3 to find out), and that the scrcpy flags in `quest:record` match your scrcpy version. Record the result on the M0.3 issue.
+
+## Windows with Smart App Control
+
+The harness only needs Node, `playwright-core` (plain JavaScript) and Google's signed `adb.exe`, so it should not hit the block described in Q-008. If a native build tool in `node_modules` is blocked, report it there.

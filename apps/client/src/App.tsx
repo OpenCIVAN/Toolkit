@@ -7,7 +7,11 @@ import type { StatsTracker } from './stats.js';
 
 // No IWER emulator in the hello page: it double-installs over Chromium's own navigator.xr and
 // pulls a second three.js. IWER-based tests are set up in M1.6.
-const store = createXRStore({ emulate: false });
+// offerSession: false. By default the library asks the browser to offer a session on mount; React
+// StrictMode mounts twice, and Quest Browser rejects the second offer ("OfferSession promise was
+// cancelled because it was called more than once", seen by the Quest harness). Our own Enter VR
+// button starts the session instead.
+const store = createXRStore({ emulate: false, offerSession: false });
 
 function SpinningCube({ tracker }: { tracker: StatsTracker }) {
   const mesh = useRef<Mesh>(null);

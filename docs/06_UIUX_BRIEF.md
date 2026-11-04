@@ -1,6 +1,6 @@
 # 06 — UI/UX Design Brief (Immersive-first)
 
-**Version:** 0.1 (approved baseline) · **Date:** 2026-11-01
+**Version:** 0.2 (research-gap revision) · **Date:** 2026-11-04
 **Depends on:** `01_PRD.md`, `05_APP_FLOW.md` · **Feeds:** `07_TESTING.md`, `09_IMPLEMENTATION_PLAN.md`
 
 ---
@@ -149,7 +149,7 @@ Sizes in **dmm** (distance-independent millimetres: 1 dmm = 1 mm at 1 m).
 
 ## 8. Divergence awareness (C3)
 
-The core research UI. Each cue maps to a workspace-awareness element (who / what / where).
+The candidate research UI. Each cue maps to a workspace-awareness element (who / what / where). Graded branch differences explain analysis changes; render compatibility uses exact canonical state plus pose/quality checks. Do not portray these as one scalar signal or encourage users to abandon independent analysis merely to save rendering. Peek may reuse a stream, but incurs network and client work. Awareness benefits require the controlled ablation in Testing §10.
 
 | Cue | Shows | Default |
 |---|---|---|

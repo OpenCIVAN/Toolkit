@@ -1,6 +1,6 @@
 # 02 — System Architecture
 
-**Version:** 0.1 (approved baseline) · **Date:** 2026-11-01
+**Version:** 0.2 (research-gap revision) · **Date:** 2026-11-04
 **Depends on:** `01_PRD.md` · **Feeds:** `03_TRD.md`, `04_BACKEND_SCHEMA.md`, `05_APP_FLOW.md`, `09_IMPLEMENTATION_PLAN.md`
 
 ---
@@ -190,7 +190,7 @@ Full schema in `04_BACKEND_SCHEMA.md`.
 - Loro's built-in version history gives time travel / provenance replay across the whole session (the timeline in F-45).
 - Fork = copy branch subtree + record `parentBranchId` and `forkedAtVersion` (the base for 3-way merge).
 
-### 7.2 Semantic merge (the part plain CRDTs don't give)
+### 7.2 Branch merge and scientific validation (planned)
 
 CRDT merge resolves *concurrent edits on the same branch* automatically (fine for live co-editing). **Branch merge** is a deliberate user action and uses a 3-way diff: `base` (branch at fork) vs `ours` (target) vs `theirs` (source).
 
@@ -204,32 +204,34 @@ CRDT merge resolves *concurrent edits on the same branch* automatically (fine fo
 | Annotations | Union (they are tagged with origin branch) | None |
 | Camera bookmarks | Union | None |
 
+The table specifies conventional stable-ID three-way merge rules. It does not by itself establish semantic novelty. A planned second stage validates the candidate against dataset metadata and filter dependencies before preview and commit (Schema §2.7). Reject cycles, dangling inputs, incompatible array associations/components, and unavailable timesteps; surface transfer-function range changes and annotation-anchor changes for explicit review. Successful execution alone does not establish preservation of analytical meaning.
+
 **Merge preview:** the Gateway compiles the proposed merged state into a temporary RenderSpec; the worker renders it in a temporary cluster so users see the result *before* committing.
 
 ### 7.3 RenderSpec
 
-A deterministic, render-relevant projection of one branch (pipeline + display + widgets + timestep; excludes annotations, names, bookmarks). The Gateway recompiles it on every relevant CRDT change and sends a JSON diff to the worker. `specHash = hash(RenderSpec)` is the **state component of divergence**: users whose branches compile to the same hash can share pixels.
+A deterministic, render-relevant projection of one branch (pipeline + display + widgets + timestep; excludes annotations, names, bookmarks). The Gateway recompiles it on every relevant CRDT change and sends a JSON diff to the worker. `specHash = hash(RenderSpec)` is the **state component of divergence**: users whose branches have equal canonical render state may be eligible to share pixels, subject to pose and quality checks. Hashes are lookup keys; confirm canonical equality before reuse.
 
 ---
 
 ## 8. View-cluster scheduler (C2)
 
-### 8.1 Divergence metric
+### 8.1 Compatibility gate and viewpoint distance
 
 For users *u, v*:
 
-- **State divergence** `Ds(u,v)` = 0 if `specHash(u) == specHash(v)`, else ∞ (different images, cannot share). A graded branch distance (number of differing parameters) is computed separately for the awareness UI (C3), not for scheduling.
+- **State compatibility** `Ds(u,v)` = 0 for equal canonical RenderSpecs, otherwise infinity. Use `specHash` for lookup and verify canonical equality. Different specs are conservatively incompatible, even if a particular view happens to look similar. Graded branch distance is an awareness signal, not a scheduling distance.
 - **View divergence** `Dv(u,v)` = `w_a · angle(view_dir_u, view_dir_v about data centre) + w_p · ‖pos_u − pos_v‖ / R_data`, using **predicted** poses (short-horizon extrapolation).
 - Users may share a cluster only if `Ds = 0` and `Dv ≤ θ_tier` (T1 tolerates small differences; T2's depth layers tolerate larger ones).
 
 ### 8.2 Algorithm (per scheduling tick, 5–10 Hz)
 
-1. Group users by `specHash`.
+1. Group users by `specHash` and confirm canonical RenderSpec equality; never reuse frames across different render states.
 2. Inside each group, greedy agglomerative clustering on `Dv` with threshold `θ_tier`.
 3. **Hysteresis:** a user leaves a cluster only after exceeding `1.25 · θ` for ≥ 300 ms (no thrashing).
 4. **Cluster camera:** centroid position; FOV widened to cover all members' frusta plus a reprojection margin.
-5. **Budget:** if clusters > `K_max` (from GPU budget), merge the nearest clusters and/or promote to a higher tier (T2 covers wider viewpoint spread) and/or lower resolution. Never drop a user.
-6. **Quality guard:** if a member's predicted disocclusion area > threshold, split them out.
+5. **Budget:** if clusters exceed `K_max`, consider merges only within equal canonical RenderSpecs and only when all members pass quality constraints. Tier promotion must fit measured client and server budgets. If safe sharing is impossible, retain distinct states and reduce refresh rate or resolution within declared limits; expose degradation and log an infeasible budget rather than silently substitute another analysis state.
+6. **Quality guard:** evaluate every member against the actual cluster camera, including disocclusion, pose age, and tier limits. Violations trigger immediate split or safe fallback, bypassing hysteresis; state changes also bypass hysteresis. Validate the guard against independent target-pose renders offline. Transitive pairwise proximity alone does not guarantee group validity.
 
 ### 8.3 Rendering tiers
 
@@ -239,11 +241,19 @@ For users *u, v*:
 | **T1** | Wide-FOV centre colour + coarse depth grid | Mesh-warp reprojection to each eye | Small translations / rotations | Default MVP tier; enables sharing within tight clusters |
 | **T2** | k depth layers (VDI-style supersegments for volumes; depth-peeled layers for meshes) | Layered warp / ray-march of layers | Larger viewpoint spread, fewer disocclusion holes | Research tier; enables sharing in looser clusters |
 
-Server renders one centre view per cluster, not one per eye → at least 2× fewer server renders even for a single user in T1/T2.
+T1/T2 use a centre representation per cluster. Fewer view submissions do not imply proportional GPU savings: layers, widened FOV, resolution, encoding, and client reconstruction add work. Compare sharing policies within the same tier before attributing savings to the scheduler.
 
-### 8.4 Peek (C3) is free
+### 8.4 Peek and resource accounting
 
-Peek at user *v* = subscribe the viewer's media socket to *v*'s cluster stream and show it in a window (or fully). No new render. Only cost: extra downlink.
+Peek can reuse an existing compatible stream without an additional server render. It still incurs transmission, decode, compositing, and possibly subscription/keyframe costs. A missing stream, new viewpoint, new tier, or separate preview can require rendering and encoding. Record incremental cost and whether reuse occurred.
+
+For cluster c with bitrate b_c and n_c recipients, unique encoded output is approximately sum(b_c), while independent unicast egress is approximately sum(n_c * b_c), before protocol overhead and retransmissions. WSS fan-out does not provide multicast bandwidth savings. Report actual wire bytes separately from encoded bytes.
+
+### 8.5 Technical differentiation and fallback
+
+The exact-state gate and camera clustering form the required simple baseline. The adaptive candidate adds pose prediction, hysteresis, quality guards, and constrained budget decisions; none is declared novel merely by inclusion. Ablate each component and report its cost/quality effect on held-out traces. Graded pipeline differences remain an awareness signal, not permission to share different scientific images.
+
+Fallback to per-user streams has scheduler and transition costs. Measure these, including encoder restarts, keyframes, queueing, and stale frames. No worst-case superiority claim is made. The implementation and calibration of these mechanisms remain future work.
 
 ---
 
@@ -287,7 +297,7 @@ sequenceDiagram
 
 ### 9.3 Fork
 
-User presses **Fork** → client creates branch subtree in CRDT (copy of current branch, `parentBranchId`, `forkedAtVersion`) and sets own presence `branchId` → Gateway compiles RenderSpec; same `specHash` as parent, so **user stays in the same cluster** until the first edit → first edit changes `specHash` → scheduler moves user to a new cluster. Divergence is therefore visible to the scheduler the moment it becomes visible in pixels.
+User presses **Fork** → client creates branch subtree in CRDT (copy of current branch, `parentBranchId`, `forkedAtVersion`) and sets own presence `branchId` → Gateway compiles RenderSpec; same `specHash` as parent, so **the user may stay in the same cluster while pose and quality checks pass** until the first render-state edit → first edit changes `specHash` → scheduler moves user to a new cluster. A render-state change invalidates reuse before displaying a frame for the new state; hash changes do not imply a visible pixel difference. Forking alone preserves sharing only while pose and quality constraints also hold.
 
 ---
 
@@ -350,7 +360,7 @@ Everything above is additive: no component boundary changes.
 | ADR-04 | Loro CRDT, one doc per session, explicit branches | Yjs (fallback); Automerge; authoritative server state with locks | Offline-tolerant co-editing, built-in version history for provenance/time travel, tree container for pipeline DAG. Locks block parallel work. |
 | ADR-05 | Gateway compiles RenderSpecs; worker is CRDT-free | Worker as CRDT peer | Single source of truth; simple deterministic renderer input; renderer swappable. |
 | ADR-06 | One Render Worker per session; one pipeline per distinct RenderSpec | Per-user worker; per-branch pipeline | Load data once; branches with identical render state share. |
-| ADR-07 | Divergence-aware view-cluster scheduler | Fixed per-user streams; single shared stream | Core contribution C2; strictly no worse than per-user. |
+| ADR-07 | Divergence-aware view-cluster scheduler | Fixed per-user streams; single shared stream | Candidate C2; compare with exact-state clustering and measure fallback overhead. |
 | ADR-08 | Media direct client⇄worker (through Caddy), not relayed by Gateway | Gateway relays frames | Removes a hop and a copy; Gateway stays light. |
 | ADR-09 | Custom binary media protocol over WSS → WebTransport | WebRTC video; CloudXR | Need per-frame pose/metadata, depth/layers, and control over scheduling; CloudXR has no web client on Vision Pro and is closed. |
 | ADR-10 | LiveKit for voice only | Build own WebRTC; mediasoup | Open-source, self-hostable SFU with mature JS SDK; voice is not our research. |

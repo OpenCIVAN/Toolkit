@@ -1,30 +1,26 @@
 # 01 — Product Requirements Document (PRD)
 
 **Product (working name):** CIVA Toolkit — Collaborative Immersive Visualization & Analytics
-**Version:** 0.1.1 (approved baseline) · **Date:** 2026-11-01
+**Version:** 0.2 (research-gap revision) · **Date:** 2026-11-04
 **Depends on:** none · **Feeds:** Architecture, TRD, all later docs
 
 ---
 
 ## 1. One-line thesis
 
-> In collaborative immersive scientific visualization, **how far collaborators have diverged** — in pipeline state and in viewpoint — should be a first-class runtime signal. It should drive what the system shows people about each other *and* how the server spends its rendering and bandwidth.
+> Investigate whether coordinating analysis branching, collaboration awareness, and quality-constrained render sharing reduces rendering and encoding cost while preserving independent scientific exploration and task performance.
 
-Everything in this PRD exists to build, test, and publish that idea on a working, open-source, web-based VR toolkit for VTK data (VTI, VTU, VTP).
-
----
+This is a research hypothesis. The project is at P0: the WebXR client and test harness provide an initial foundation; the research mechanisms and evaluation remain planned. Capability requirements below are not implemented results.
 
 ## 2. Problem
 
-Domain scientists analyse large 3D/4D simulation and observation data (volumes, unstructured meshes, surfaces). They increasingly work in distributed teams. Three problems block them today:
+| Problem | Evidence and scope |
+|---|---|
+| Scientific collaboration needs better coordination and awareness | The ParaView XR usability study [R1] and interviews with 20 domain experts [R2] motivate the problem; their findings do not establish that all existing systems lack collaboration features. |
+| Analysts need to explore alternatives and reconverge | Branch-Explore-Merge [R12], VisTrails [R18, R19], and VRGit [R14] establish relevant workflows. CIVA must demonstrate benefits specific to scientific pipeline dependencies and immersive analysis. |
+| Remote rendering introduces resource and latency costs | Multi-user ParaView/XR rendering [R5], VDI reprojection [R8], and rendering reuse [R10, R11] are precedents. The open question is when independent scientific analysis permits useful sharing under fidelity constraints. |
 
-| # | Problem | Evidence |
-|---|---|---|
-| P1 | **Collaborating in immersive scivis is painful.** Existing tools give no voice, poor awareness of what others see, no roles, no persistence, no shared pointing, and no undo. | Usability study of ParaView XR collaboration: collaborative SUS 32.8 (benchmark 68), higher mental demand when collaborating [R1]. Experts reject tools whose setup exceeds ~10 s [R2]. |
-| P2 | **Real analysis diverges and re-converges.** Experts explore alternatives in parallel (different isovalues, transfer functions, clip planes) and then compare. Tools force either one shared state (blocks parallel work) or fully separate sessions (loses shared context). No tool tracks or merges the branches. | 20-expert interview study calls for a branch/merge provenance graph; current tools are linear [R2]. Branch-Explore-Merge found users spent 40–80% of time in private views [R12]. |
-| P3 | **Headsets cannot render the data.** Standalone headsets (Quest 2 class) cannot interactively render large VTI/VTU data. Server rendering fixes compute but adds network latency, and naive per-user streaming cost grows linearly with users. | Single-user remote volume rendering exists [R8, R9]; no multi-user scheme for scivis. Experts often may not upload raw data off-site [R2], favouring streams of rendered pixels over shipping data to clients. |
-
-**The insight joining P2 and P3:** when collaborators are tightly coupled (same branch, similar viewpoint) they see nearly the same image, so the server can render once and share. When they diverge, they need separate streams. Divergence is both a *collaboration state* and a *cost driver*. No prior system exploits this.
+Shared analysis state does not imply a shared viewpoint. Equal render states and sufficiently compatible views may permit reuse; diverging parameters, timesteps, occlusion, or viewpoints may eliminate it. Measure this opportunity in natural collaboration rather than assume it.
 
 ---
 
@@ -53,9 +49,9 @@ Domain scientists analyse large 3D/4D simulation and observation data (volumes, 
 
 | Persona | Context | Needs | Device |
 |---|---|---|---|
-| **Lead analyst** — domain scientist (e.g., CFD, space weather, materials) | Owns the dataset and the question; drives the session | Load data, build pipeline quickly, try alternatives, keep a record of what was tried | Quest 2 / Vision Pro |
-| **Remote collaborator** — peer scientist at another site | Joins mid-session, explores own hypothesis | See what lead sees, point at features, fork own view, merge findings, talk | Quest 2 / Vision Pro / desktop |
-| **Co-located team** — 2–4 people in one lab | Same room, separate headsets | Shared physical alignment of the dataset, no avatar-in-body collisions, natural voice | Quest 2 ×N |
+| **Lead analyst**| Owns the dataset and the question; drives the session | Load data, build pipeline quickly, try alternatives, keep a record of what was tried | Quest 2 / Vision Pro |
+| **Remote collaborator**| Joins mid-session, explores own hypothesis | See what lead sees, point at features, fork own view, merge findings, talk | Quest 2 / Vision Pro / desktop |
+| **Co-located team**| Same room, separate headsets | Shared physical alignment of the dataset, no avatar-in-body collisions, natural voice | Quest 2 ×N |
 | **Observer / student** | Watches, asks questions | Follow a presenter's view, low cognitive load, no accidental edits | Desktop or headset, viewer role |
 | **Toolkit developer / researcher** | Extends or evaluates the system | Clear APIs, telemetry export, reproducible experiments | Desktop |
 
@@ -72,56 +68,78 @@ Domain scientists analyse large 3D/4D simulation and observation data (volumes, 
 | RQ | Question | Answered by |
 |---|---|---|
 | RQ1 | Can a CRDT-based, branchable visualization-state graph support fluid fork / compare / merge of scivis pipelines (filters, transfer functions, clip planes, timesteps, cameras) with scivis-aware conflict handling? | C1 + study |
-| RQ2 | How much server GPU time and bandwidth per user does divergence-aware shared streaming save versus per-user streaming, across coupling levels, while keeping image quality and latency acceptable? | C2 + benchmarks |
-| RQ3 | Does making divergence visible (branch-diff, ghost frusta, peek) improve collaborative task outcomes, awareness, and workload versus forced-shared or forced-individual baselines? | C3 + study |
+| RQ2 | Under which workloads does adaptive sharing reduce rendering and encoding costs beyond exact-state camera clustering, at matched fidelity and latency, and what happens to actual network traffic? | C2 + benchmarks |
+| RQ3 | Does making divergence visible (branch-diff, ghost frusta, peek) improve collaborative task outcomes, awareness, and workload when awareness is varied with branching and scheduler held fixed? | C3 + study |
 | RQ4 | How do real collaborators move between coupled and divergent states during scivis tasks? (Measured coupling transitions feed back into C2's scheduler design.) | Study logs |
 
 ---
 
-## 6. Contributions (paper-level)
+## 6. Candidate contributions and required evidence
 
-| ID | Contribution | Type |
+| ID | Candidate contribution | Evidence needed |
 |---|---|---|
-| **C1** | **Branchable Visualization State Graph (BVSG).** A CRDT document representing the full vis pipeline (data source, filter DAG, parameters, transfer functions, clip/slice widgets, timestep, cameras, annotations) with native fork, checkout, compare and merge, plus *semantic* merge rules for scivis parameters (e.g., isovalue, TF control points, clip planes) instead of plain last-writer-wins. | Technique + system |
-| **C2** | **Divergence-aware hybrid streaming.** The server groups users into *view clusters* by a divergence metric (render-affecting state difference + viewpoint difference). Each cluster gets one depth-augmented proxy stream; the headset reprojects locally at native frame rate. Proxy tiers: T0 stereo video, T1 colour+depth warp, T2 depth-layered proxies (VDI-style for volumes, depth-peeled for meshes). | Technique + system |
-| **C3** | **Divergence awareness interface.** In-VR cues showing who is on which branch and how it differs (branch-diff overlays, ghost frusta, divergence indicators), and **peek** — instantly view a collaborator's perspective by reusing their existing stream at zero extra render cost. | Interaction design |
-| **C4** | **Open-source toolkit + evaluation.** Web-based, VR-first, self-hostable artifact; benchmark suite with recorded pose/state traces; controlled pairs study. | Artifact + empirical |
-
----
+| **C1** | Visualization-specific validation and review of branch merges | Dependency-conflict corpus and comparison with stable-ID three-way merging; generic version history and scalar merge rules are supporting engineering. |
+| **C2** | Quality-constrained allocation of shared rendering as analysts separate and reconverge | Matched-tier comparison against independent streams and exact-state camera clustering, scheduler ablations, and held-out collaboration traces. Strongest technical opportunity; not yet demonstrated. |
+| **C3** | Awareness and comparison interactions linked to analysis differences and viewing compatibility | Controlled awareness ablation with branching and rendering held fixed; separate branching comparison. Stream reuse can avoid an additional render only when an appropriate stream already exists. |
+| **C4** | Reproducible toolkit and empirical characterization of collaboration/rendering tradeoffs | Released implementation, configurations, traces, failure cases, and reproducible analyses. Openness alone is not novelty. |
 
 ## 7. Novelty and related work
 
-### 7.1 Comparison matrix
+### 7.1 System comparison with CIVA
 
-Legend: ● yes · ◐ partial · ○ no · ? not confirmed from public material
+**Legend:** Yes = supported by the cited source; Partial = narrower capability described in the cell; Unverified = not established from the sources reviewed; Planned = CIVA requirement awaiting implementation and evaluation. Unverified does not mean absent. The CIVA row describes the proposed system, not completed capabilities. References and publication types are listed in §14.
 
-| System | Web / no install | Server render for XR | Multi-user | Per-user divergent views | Branch/merge of vis pipeline | Divergence-driven render sharing | VTK formats | Voice |
-|---|---|---|---|---|---|---|---|---|
-| ParaView XRInterface + collab [R3] | ○ | ○ (local GPU) | ● | ◐ (own camera) | ○ | ○ | ● | ○ |
-| Kitware trame / vtk.js WebXR [R4] | ● | ○ (XR only via local vtk.js) | ○ | ○ | ○ | ○ | ● | ○ |
-| Hybrid XR RaaS w/ ParaView, SIGGRAPH Asia'25 poster [R5] | ○ (Unity/Unreal) | ● | ● | ? | ○ (authoritative server, role priority) | ○ | ● | ? |
-| ASCRIBE-XR (LBNL'25) [R6] | ○ (Godot) | ○ | ● | ◐ | ○ | ○ | ◐ | ● |
-| CrossAtlas'26 [R7] | ◐ | ○ | ● | ◐ | ○ (Yjs shared state, no branching) | ○ | ○ | ? |
-| VDI remote volume rendering [R8] | ○ | ● | ○ (single viewer) | — | ○ | ○ | ◐ | ○ |
-| Coterie / Firefly / multi-viewer caching [R10, R11] | ○ | ● | ● | ● | ○ | ◐ (games, static/ pre-rendered scenes) | ○ | ○ |
-| Branch-Explore-Merge / Spacetime / VRGit / CoBranchMR [R12–R15] | ○ | ○ | ● | ● | ◐ (objects/content, not dataflow pipelines) | ○ | ○ | ◐ |
-| RaivenTracks'26 [R16] | ● | ○ | ○ | ○ | ◐ (version tree over pipeline specs; desktop, single user) | ○ | ◐ | ○ |
-| **CIVA (this work)** | ● | ● | ● | ● | ● | ● | ● | ● |
+| System | Browser / WebXR | Multi-user collaboration | Scientific visualization workflows | Branching / merge scope | Shared rendering or computation |
+|---|---|---|---|---|---|
+| Hybrid XR RaaS [R5] (SA Posters ’25)| Unity/Unreal clients | Yes | ParaView/VTK | Unverified | Remote rendering established; cross-user reuse policy unverified |
+| VDI [R8] (PacificVis ’23)| Unverified | Unverified | Remote volume visualization | Unverified | View-dependent representation reused for viewpoint changes; multi-user allocation unverified |
+| Coterie [R10] (ASPLOS ’20)| Unity/Daydream implementation | Yes | Unverified | Unverified | Yes: similar background frames cached/reused |
+| Effect-based multi-viewer caching [R11] (TOG ’23)| Unverified | Multiple viewers; collaborative analysis unverified | Unverified | Unverified | Yes: world-space/on-surface effect caches |
+| Branch-Explore-Merge [R12] (ITS ’12)| Tabletop/tablet implementation; WebXR unverified | Yes | Partial: multidimensional visual exploration | Branch/explore/merge visual query state | Unverified |
+| VisTrails [R18, R19] (VIS ’05; book chapter)| WebXR unverified | Partial: provenance-supported collaborative analysis | Yes: scientific workflows and visualization | Workflow versions and comparison; explicit collaborative merge validation unverified | Unverified for multi-user view sharing |
+| VRGit [R14] (CHI ’23)| Unverified | Yes | Unverified | VR content versions, branches, previews and reuse | Unverified |
+| CoBranchMR [R15] (arXiv ’26)| Unverified | Yes | Unverified | Spatial object branches, merge and conflict resolution | Unverified |
+| CrossAtlas [R7] (software) | Yes: WebXR and desktop | Yes | Spatial referencing; scientific pipeline authoring unverified | Unverified | Unverified |
+| RaivenTracks [R16] (arXiv ’26)| Unverified | Unverified | Yes: validated visualization specifications | Branchable checkpoints; collaborative merge unverified | Unverified |
+| Radiation-treatment planning system [R21] (TVCG ’26) | Unverified | Yes: networked multi-user VR | Patient-specific dose volumes and anatomical structures; comparative volume/surface visualization | Plan comparison established; branch/merge unverified | Cross-user render reuse unverified |
+| VR neuron-tracing tool [R20] (TVCG ’18) | Unverified | Unverified | Terabyte-scale microscopy volumes and neuron tracing | Unverified | Scalable data management established; cross-user reuse unverified |
+| **CIVA Toolkit (proposed)** | **WebXR/desktop planned; P0 WebXR client exists** | **Planned** | **Curated ParaView/VTK pipelines planned** | **Fork/compare/merge with dependency validation planned** | **Exact-state, quality-constrained view sharing planned; adaptive benefit unproven** |
 
-### 7.2 What is *not* novel (and we will say so)
-- CRDT state sync in XR collaboration (CrossAtlas uses Yjs).
-- Server-side rendering of ParaView data for XR clients (RaaS poster, trame remote view).
-- Depth-layered volume proxies with client reprojection (VDI).
-- Branching/merging as an interaction pattern (Branch-Explore-Merge, Spacetime, VRGit).
+Venue labels are abbreviated: SA Posters = SIGGRAPH Asia Posters; VIS = IEEE Visualization; TOG and TVCG are journals. arXiv and software labels do not imply conference publication.
 
-### 7.3 What *is* novel
-1. Branching and merging a **scientific visualization dataflow pipeline** in immersive collaboration, with semantic merge for scivis parameters (C1).
-2. Using **collaborator divergence** to decide **when to share server rendering** across users in scivis XR — a regime where prior game-focused work (Coterie) found little to share, but where collaborators gather around the same object (C2).
-3. Closing the loop: the same divergence signal drives awareness cues and makes **peek free** (C3).
-4. Doing all of it in a **browser** on commodity headsets (Quest 2, Vision Pro) from one URL.
+The distinctive research hypothesis is coordination across the CIVA columns. This matrix does not establish that the combination is unprecedented or that CIVA outperforms these systems. Rendering reuse alone does not establish bandwidth savings.
 
-### 7.4 Target venues
-Primary: **IEEE VIS (TVCG)** full paper (C1–C4 together). Fallbacks / spin-offs: IEEE VR (C2 systems depth), CHI (C1+C3 study). See memory X-1, X-2.
+### 7.1.1 Prior overlap and CIVA candidate contributions
+
+The final column identifies what CIVA would need to contribute beyond each precedent. These are proposed directions and evidence requirements, not established contributions or a separate contribution for every row. The consolidated C1–C4 candidates and their validation requirements are defined in §6. A direction becomes a defensible paper contribution only after its mechanism, differentiation, and evaluation are demonstrated.
+
+This table describes supported overlap, not an exhaustive feature-absence matrix. Publication status and source links are recorded in §14.
+
+| Work | Established overlap | CIVA candidate contribution — evidence required |
+|---|---|---|
+| Branch-Explore-Merge [R12] (ITS ’12)| Parallel private exploration and reintegration into shared visual analysis | Scientific pipeline dependencies and their relationship to resource allocation |
+| VisTrails [R18, R19] (VIS ’05; book chapter)| Scientific workflow provenance, version navigation, and comparison | Collaborative merge validation and rendering coordination beyond workflow history |
+| VRGit [R14] (CHI ’23)| VR branching, history, previews, and collaboration awareness | Task-specific value for scientific analysis |
+| CoBranchMR [R15] (arXiv ’26)| Spatial branch/merge and conflict resolution | Scientific dependency conflicts and measured interaction benefits |
+| Hybrid XR RaaS [R5] (SA Posters ’25)| Server-side ParaView/VTK with multi-user XR clients | Adaptive sharing policy beyond the server/client architecture |
+| VDI [R8] (PacificVis ’23)| View-dependent volume representations for remote viewpoint changes | Multi-user allocation and scientific fidelity evaluation |
+| Coterie [R10] (ASPLOS ’20); effect-based caching [R11] (TOG ’23)| Reusing frames or rendering computations in multi-viewer settings | Workload-specific evidence and policy improvements over a simple sharing baseline |
+| CrossAtlas [R7] (software) | Browser-based VR/desktop collaboration and Yjs synchronization | CRDT synchronization and cross-device access are implementation choices |
+| RaivenTracks [R16] (arXiv ’26)| Branchable validated visualization specifications | Collaborative reconciliation and resource coordination beyond branchable checkpoints |
+
+### 7.2 Claim boundary
+
+The candidate gap is the **evaluated coordination of scientific branching, awareness, and quality-constrained shared rendering**. The checked sources establish substantial component overlap; they do not justify a first-system claim or prove that the complete combination is absent elsewhere. Browser deployment, CRDTs, depth reprojection, branching, and multi-viewer rendering reuse are not independent novelty claims.
+
+The planned scheduler uses an exact render-state compatibility gate plus viewpoint distance. It does not use graded pipeline divergence to share different scientific states. The awareness UI may show graded parameter differences, but these are not interchangeable signals. Improvements beyond exact-state camera clustering must be isolated experimentally (Testing §9).
+
+### 7.3 Publication readiness
+
+Before making a contribution claim: implement the mechanism, pass scientific correctness checks, compare against the simple baseline, evaluate held-out real traces, isolate interaction effects, and report negative results. A useful integration alone does not establish a new technique. If the scheduler adds no benefit beyond the simple baseline, report the characterization and narrow C2 accordingly; do not automatically promote C1/C3 without their evidence.
+
+### 7.4 Target venue
+
+Project target: **IEEE VIS 2027**. The existing full-scope schedule extends into 2028 and therefore does not establish readiness for that target. Reconcile scope and milestones after the P0 and trace-feasibility gates; no submission deadline or acceptance is assumed.
 
 ---
 
@@ -184,7 +202,7 @@ AR/passthrough features · HoloLens 2 · HPC/in-situ · LLM/VLM · mobile-phone 
 | N-03 | Content latency (pose → updated server frame shown) | ≤ 100 ms p95 on LAN Wi-Fi 6; ≤ 200 ms p95 on campus WAN | Measured end to end via F-61. |
 | N-04 | State-sync latency (edit → visible to others) | ≤ 150 ms p95 LAN | Excludes server re-render time. |
 | N-05 | Voice mouth-to-ear | ≤ 200 ms | |
-| N-06 | Bandwidth per user | ≤ 30 Mbps down at T1; scheduler must reduce aggregate when coupled | |
+| N-06 | Bandwidth per user | ≤ 30 Mbps down at T1 as an engineering target; measure total wire traffic separately from unique encoded bytes | |
 | N-07 | Concurrent users per session | 2–4 functional (MVP); benchmark to 8 | |
 | N-08 | Dataset size (single workstation) | VTI ≤ 512³ float scalars; VTU ≤ 5 M cells; VTP ≤ 10 M triangles | Revisit after GPU confirmed (memory Q-002). |
 | N-09 | Reconnect | Rejoin to same branch + state ≤ 5 s, no lost edits | CRDT offline merge. |
@@ -207,16 +225,18 @@ AR/passthrough features · HoloLens 2 · HPC/in-situ · LLM/VLM · mobile-phone 
 
 ---
 
-## 11. Success metrics
+## 11. Evaluation targets (not observed results)
+
+Numerical budgets are provisional engineering targets, not publication criteria or measured achievements. Freeze analysis thresholds after pilots and before held-out evaluation.
 
 ### System (C2)
 | Metric | Success threshold |
 |---|---|
-| Server GPU-ms per user per frame, coupled group (4 users) vs per-user baseline | ≥ 40% reduction |
-| Aggregate bandwidth, coupled group vs baseline | ≥ 40% reduction |
+| Server GPU-ms per user per frame, coupled group (4 users) vs per-user baseline | Provisional engineering aspiration: ≥ 40% on coupled traces; publication claim depends on B2 versus B1 evidence, not this target |
+| Network traffic | Report worker egress and per-client ingress including depth, keyframes, control, retransmissions, and peek; no assumed reduction |
 | Image quality of shared/reprojected frames vs ground-truth render | FLIP ≤ 0.1 mean (tune after pilot) |
 | Content latency | Meets N-03 |
-| Graceful degradation when users diverge | Cost never exceeds baseline + 10% |
+| Graceful degradation when users diverge | Target overhead ≤ 10%; measure scheduler, switching, and fallback overhead and report violations |
 
 ### State graph (C1)
 | Metric | Threshold |
@@ -225,13 +245,13 @@ AR/passthrough features · HoloLens 2 · HPC/in-situ · LLM/VLM · mobile-phone 
 | Merge with semantic conflicts surfaced correctly | 100% on test suite |
 | CRDT doc size after a 60-min session | ≤ 5 MB |
 
-### User study (C1 + C3), pairs, within-subjects: forced-shared vs forced-individual vs divergence-aware
+### User study (C1 + C3), controlled ablations per Testing §10
 | Measure | Expectation |
 |---|---|
-| Task accuracy / time on diverge–converge tasks | Divergence-aware ≥ both baselines |
-| Workspace awareness (questionnaire) | Higher than forced-individual |
-| NASA-TLX | Lower than forced-shared |
-| SUS (collaborative) | ≥ 68 (vs 32.8 for prior tool [R1]) |
+| Task accuracy / time on diverge–converge tasks | Test branching and awareness contrasts separately; report effect sizes and uncertainty |
+| Workspace awareness (questionnaire) | Test awareness-on versus awareness-off with other capabilities fixed |
+| NASA-TLX | Compare branching-on versus shared-state condition with awareness and rendering fixed |
+| SUS (collaborative) | Descriptive usability measure; prior studies are context, not a matched control |
 | Coupling transitions logged | Characterised (RQ4) |
 
 ### Project
@@ -246,8 +266,8 @@ AR/passthrough features · HoloLens 2 · HPC/in-situ · LLM/VLM · mobile-phone 
 |---|---|---|---|
 | Quest 2 GPU too weak for T2 reprojection in WebGL2 | C2 tier weakened | Med | Spike in P0; fall back to T1 on Quest 2, T2 on AVP/desktop; report per-device. |
 | NVENC encode + Wi-Fi latency exceeds N-03 | Poor UX | Med | Reprojection hides head motion; measure early; tune GOP/low-latency presets; WebTransport datagrams. |
-| Little actual sharing in real sessions (users always diverge) | C2 gain small | Low–Med | RQ4 measures it; still a finding. Scheduler falls back to per-user at no extra cost. |
-| Prior work appears before submission | Novelty loss | Med | Monitor arXiv/VIS monthly; keep C1+C3 HCI angle as differentiator. |
+| Little actual sharing in real sessions (users always diverge) | C2 gain small | Low–Med | RQ4 measures it; still a finding. Measure fallback overhead and revise the contribution if sharing is rare. |
+| Prior work appears before submission | Novelty loss | Med | Refresh verified related work before submission; require independent evidence for C1 and C3. |
 | Loro CRDT immaturity for our needs | Rework | Low–Med | Thin state-layer interface; Yjs fallback (ADR in Batch 2). |
 | Vision Pro WebXR quirks | Delay secondary target | Med | Feature detection; AVP not on P1 critical path. |
 | Single workstation GPU memory limits concurrent workers | Fewer users | Med | Cap clusters; share proxies — which is the point of C2. |
@@ -263,24 +283,27 @@ AR/passthrough features · HoloLens 2 · HPC/in-situ · LLM/VLM · mobile-phone 
 
 ---
 
-## 14. References
+## 14. References and verification record
 
-- [R1] Nafis et al., "Are We There Yet? Unravelling Usability Challenges and Opportunities in Collaborative Immersive Analytics for Domain Experts," HCII 2024. https://arxiv.org/abs/2406.13918
-- [R2] Nafis, Li, Su, Chen, Han, "Exploring Collaborative Immersive Visualization & Analytics for High-Dimensional Scientific Data through Domain Expert Perspectives," CHI 2026. https://arxiv.org/abs/2602.02743
-- [R3] Kitware, "Collaboration between CAVEInteraction and XRInterface plugins." https://www.kitware.com/collaboration-between-caveinteraction-and-xrinterface-plugins/
-- [R4] Kitware trame-vtk. https://github.com/Kitware/trame-vtk ; vtk.js WebXR: https://www.kitware.com/vtk-js-transforms-web-based-visualization-with-immersive-virtual-and-augmented-reality/
-- [R5] Choi, Kim, Park, Kim, "A Hybrid XR Framework for Collaborative Scientific Visualization: Rendering-as-a-Service with ParaView and Real-Time Engines," SIGGRAPH Asia 2025 Posters. https://doi.org/10.1145/3757374.3771507
-- [R6] ASCRIBE-XR, LBNL, 2025. https://arxiv.org/abs/2507.03170
-- [R7] CrossAtlas: Evaluating Projection Techniques for Spatial Referencing in Cross-Reality Collaboration, 2026. https://arxiv.org/abs/2607.28583
-- [R8] Gupta, Günther, et al., "Efficient Raycasting of Volumetric Depth Images for Remote Visualization of Large Volumes at High Frame Rates," PacificVis 2023. https://arxiv.org/abs/2206.08660
-- [R9] Zellmann et al., remote volume rendering with colour+depth warping. https://arxiv.org/abs/2006.14726
-- [R10] Meng et al., "Coterie," ASPLOS 2020. https://ranger.uta.edu/~jmeng/pubs/asplos20.pdf ; Liu et al., "Firefly," USENIX ATC 2020. https://www-users.cse.umn.edu/~fengqian/paper/firefly_atc20.pdf
-- [R11] Weinrauch et al., "Effect-based Multi-viewer Caching," ACM TOG 2023. https://doi.org/10.1145/3592431
-- [R12] McGrath et al., "Branch-Explore-Merge," ACM ITS 2012.
-- [R13] Xia et al., "Spacetime," ACM UIST 2018.
-- [R14] Zhang et al., "VRGit," ACM CHI 2023.
-- [R15] Sayadi et al., "CoBranchMR," CSCW 2026 demo. https://arxiv.org/abs/2609.27235
-- [R16] RaivenTracks: Branching Provenance for Conversational Visualization Workflows, 2026. https://arxiv.org/abs/2608.14869
-- [R17] Tang et al., "Collaborative Coupling over Tabletop Displays," CHI 2006; Isenberg et al., "Collaborative Visualization: Definition, Challenges, and Research Agenda," Information Visualization 2011; Gutwin & Greenberg, "A Descriptive Framework of Workspace Awareness," CSCW Journal 2002.
+Checked 2026-11-04 against the linked primary records, author manuscripts, or author-maintained software. Preprints and software are explicitly distinguished from conference publications. IDs are retained for continuity; gaps in numbering are intentional. No missing DOI or venue is filled by inference.
 
-*R12–R14 and R17 cited from known publication records; add DOIs during related-work write-up.*
+- [R1] Fahim Arsad Nafis et al. *Are We There Yet? Unravelling Usability Challenges and Opportunities in Collaborative Immersive Analytics for Domain Experts*. HCII 2024; acceptance identified in the author record. [Author record](https://arxiv.org/abs/2406.13918).
+- [R2] Fahim Arsad Nafis et al. *Exploring Collaborative Immersive Visualization & Analytics for High-Dimensional Scientific Data through Domain Expert Perspectives*. 2026. [Author record](https://arxiv.org/abs/2602.02743) identifies conditional CHI 2026 acceptance and links [ACM DOI](https://doi.org/10.1145/3772318.3791203); no stronger status inferred from that record.
+- [R5] Jin Sung Choi, Yongwan Kim, Suran Park, Ki-Hong Kim. *A Hybrid XR Framework for Collaborative Scientific Visualization: Rendering-as-a-Service with ParaView and Real-Time Engines*. SIGGRAPH Asia 2025 Posters. [DOI](https://doi.org/10.1145/3757374.3771507), [institutional record](https://ksp.etri.re.kr/ksp/article/read?id=72393).
+- [R7] *CrossAtlas*, author-maintained software repository; cited here as software, not as a verified conference publication. [Repository](https://github.com/AlexanderHYang/cross-atlas). Supports the WebXR/Yjs implementation statements only.
+- [R8] Aryaman Gupta et al. *Efficient Raycasting of Volumetric Depth Images for Remote Visualization of Large Volumes at High Frame Rates*. PacificVis 2023, pp. 61–70. [Author record](https://arxiv.org/abs/2206.08660), [DOI](https://doi.org/10.1109/PacificVis56936.2023.00014).
+- [R10] Jiayi Meng, Sibendu Paul, Y. Charlie Hu. *Coterie: Exploiting Frame Similarity to Enable High-Quality Multiplayer VR on Commodity Mobile Devices*. ASPLOS 2020. [Author manuscript](https://ranger.uta.edu/~jmeng/pubs/asplos20.pdf), [DOI](https://doi.org/10.1145/3373376.3378516).
+- [R11] Alexander Weinrauch et al. *Effect-based Multi-viewer Caching for Cloud-native Rendering*. ACM Transactions on Graphics 42(4), 2023. [DOI](https://doi.org/10.1145/3592431), [institutional record](https://tugraz.elsevierpure.com/en/publications/effect-based-multi-viewer-caching-for-cloud-native-rendering/).
+- [R12] Will McGrath et al. *Branch-Explore-Merge: Facilitating Real-Time Revision Control in Co-Located Collaborative Visual Exploration* (author-manuscript title). ITS 2012. [Author manuscript](https://www.cs.au.dk/~elm/pdf/bem.pdf), [proceedings DOI](https://doi.org/10.1145/2396636.2396673).
+- [R14] Lei Zhang, Ashutosh Agrawal, Steve Oney, Anhong Guo. *VRGit: A Version Control System for Collaborative Content Creation in Virtual Reality*. CHI 2023. [Institutional record](https://researchwith.njit.edu/en/publications/vrgit-a-version-control-system-for-collaborative-content-creation/), [DOI](https://doi.org/10.1145/3544548.3581136).
+- [R15] Niloofar Sayadi et al. *CoBranchMR: Supporting Parallel Design and Conflict Resolution in Mixed Reality*. 2026, arXiv preprint. [Author record](https://arxiv.org/abs/2609.27235). No conference status is required for the overlap claim here.
+- [R16] Ella Hugie et al. *RaivenTracks: Branching Provenance for Conversational Visualization Workflows*. 2026, arXiv preprint. [Author record](https://arxiv.org/abs/2608.14869). No conference acceptance claimed.
+- [R18] Juliana Freire et al. *VisTrails*, in *The Architecture of Open Source Applications*, volume 1. [Author-written chapter](https://aosabook.org/en/v1/vistrails.html). A technical book chapter, not a conference paper.
+
+- [R19] Louis Bavoil et al. *VisTrails: Enabling Interactive Multiple-View Visualizations*. IEEE Visualization 2005. [IEEE publication record](https://ieeexplore.ieee.org/document/1532788/), [author manuscript](https://hvo.github.io/papers/vis2005.pdf), [DOI](https://doi.org/10.1109/VISUAL.2005.1532788). Establishes scientific visualization pipelines, multiple views, and caching of overlapping pipeline computations; this is distinct from multi-user image-stream sharing.
+- [R20] Will Usher et al. *A Virtual Reality Visualization Tool for Neuron Tracing*. IEEE Transactions on Visualization and Computer Graphics 24(1), 994–1003, 2018 issue; published online in 2017. [Author manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC5722662/), [DOI](https://doi.org/10.1109/TVCG.2017.2744079).
+- [R21] Kiet Tran et al. *Designing a Collaborative Immersive Visualization System for Radiation Treatment Planning Teams*. IEEE Transactions on Visualization and Computer Graphics 32(7), 6712–6725, 2026. [Institutional publication record](https://experts.umn.edu/en/publications/designing-a-collaborative-immersive-visualization-system-for-radi/), [DOI](https://doi.org/10.1109/TVCG.2026.3686821). Positive feature claims here are supported by the institutional abstract; branch/merge and render-allocation details require full-text comparison. No conference presentation is inferred from the journal venue.
+
+These additional scientific-data sources were checked on 2026-11-04. R21 is a direct collaborative scientific-visualization precedent. It strengthens the need to differentiate CIVA beyond multi-user VR, widgets, and comparison. R19 also establishes computation reuse within scientific visualization, narrowing broad reuse claims.
+
+Unused bundled or incomplete entries from the earlier draft were removed rather than completed from memory. This is not a finding that those works are nonexistent. Future additions require a title/author match, an identifiable primary source, and an explicit publication type. Feature-absence and numerical claims require the relevant full-text passage, not merely a title or abstract.

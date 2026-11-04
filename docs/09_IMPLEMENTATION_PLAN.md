@@ -1,6 +1,6 @@
 # 09 — Implementation Plan
 
-**Version:** 0.1 (approved baseline) · **Date:** 2026-11-01
+**Version:** 0.2 (research-gap revision) · **Date:** 2026-11-04
 **Depends on:** all previous docs · **Tracks:** PRD features (F-xx), Testing gates (Testing §12)
 
 ---
@@ -29,7 +29,7 @@ Assumed team: 2–3 graduate developers + PI/advisors; one GPU workstation; Ques
 | **P4** | Divergence-aware streaming (C2) + awareness cues (C3) + T2 | 10–12 wks | Jul – Sep 2027 |
 | **P5** | Evaluation (bench + user study), artefact, paper | 16–20 wks | Oct 2027 – Mar 2028 |
 
-\* Primary target: **IEEE VIS 2028 full paper (TVCG)** — submission deadline typically late March; verify when the CFP is published. Optional spin-off after P4: systems paper (memory X-1) to IEEE VR / TVCG-VR track (deadline typically early autumn) if bench results are strong.
+\* Project target: **IEEE VIS 2027**. The full-scope estimate above extends to 2028 and is retained as a feasibility warning. No CFP deadline is asserted. At the P0/trace-feasibility gate, assess whether a narrower evidence-backed contribution is viable for 2027 or revise the venue/year; do not compress validation to fit the target.
 
 ```mermaid
 gantt
@@ -115,7 +115,7 @@ Task IDs: `P<phase>-<n>`. Owner roles: **CL** client lead, **SL** server/worker 
 | ID | Task | Features | Owner |
 |---|---|---|---|
 | P3-1 | Branch model in doc: fork, switch, visibility, colours; branch chip | F-44 | CL |
-| P3-2 | `packages/merge`: 3-way diff + rules (Schema §2.7) + property tests P-2..P-6 | F-44 | CL |
+| P3-2 | `packages/merge`: 3-way diff plus dependency validation (Schema §2.7), corpus comparison, stale-preview revalidation and atomic commit | F-44 | CL |
 | P3-3 | Pipeline per distinct `specHash` in worker; multiple branches live | — | SL |
 | P3-4 | Compare: side-by-side (second stream), diff list | F-44 | CL |
 | P3-5 | Merge flow: conflict cards, server preview (`preview.start`), commit, undo merge | F-44 | CL+SL |
@@ -134,7 +134,7 @@ Task IDs: `P<phase>-<n>`. Owner roles: **CL** client lead, **SL** server/worker 
 
 | ID | Task | Owner |
 |---|---|---|
-| P4-1 | Scheduler: divergence metric, clustering, hysteresis, budget, quality guard (Arch §8); policies `shared` / `adaptive` | SL |
+| P4-1 | Implement B0 independent, B1 exact-state camera clustering, B2 adaptive; preserve canonical-state and quality invariants (Testing §9) | SL |
 | P4-2 | Cluster camera (wide FOV covering members) + per-member reprojection | SL+CL |
 | P4-3 | Pose prediction (constant velocity → evaluate alternatives, AQ-4) | SL |
 | P4-4 | T2 depth layers: VDI-style supersegments for volumes; depth peeling for meshes; client layered warp | SL+CL |
@@ -142,18 +142,18 @@ Task IDs: `P<phase>-<n>`. Owner roles: **CL** client lead, **SL** server/worker 
 | P4-6 | Peek via stream reuse (`peek.sub`) + peek window | CL |
 | P4-7 | Divergence cues: branch rings (done), divergence meter, ghost frusta, attention markers, off-screen indicators, branch-diff overlay; fade-when-coupled logic | CL |
 | P4-8 | WebTransport media upgrade (aioquic) with WS fallback | SL |
-| P4-9 | Bench matrix (Testing §8) on synthetic + pilot traces; regression gates on | RS |
+| P4-9 | Bench matrix plus component ablations, held-out natural traces, wire accounting, ROI fidelity, and fallback overhead; regression gates on | RS |
 | P4-10 | Study mode (App Flow F17) + researcher console | CL+RS |
 | P4-11 | Pilot of full study protocol (3 pairs); finalize tasks | RS |
 
-**Exit gate:** full bench matrix; reprojection curves; gates green; pilot done. **Decision point:** if C2 savings < 40% target on realistic traces → strengthen T2 / clustering, or reframe C2 results as characterisation (RQ4) and lean on C1+C3.
+**Exit gate:** B0/B1/B2 comparisons, scientific fidelity, cost accounting, ablations, and held-out trace results (Testing §9). **Decision point:** if B2 does not improve on B1, narrow C2; if useful sharing is rare, report that limitation. C1/C3 remain candidates requiring their own controlled evidence. Do not tune against held-out outcomes to reach a preset savings percentage.
 
 ### P5 — Evaluation, artefact, paper (16–20 weeks)
 
 | ID | Task | Owner |
 |---|---|---|
 | P5-1 | Final system benchmarks (Testing §9), 5 reps/cell | RS+SL |
-| P5-2 | User study: 12–16 pairs (Testing §10) | RS |
+| P5-2 | Controlled interaction comparisons (Testing §10); recruitment justified by pilot power/precision analysis | RS |
 | P5-3 | Analysis: mixed-effects models, thematic analysis, coupling transitions | RS |
 | P5-4 | Artefact: tagged release, Docker images, traces, scripts reproducing all figures | SL |
 | P5-5 | Paper writing: related work (refresh novelty scan), system, techniques, evaluation | All |
@@ -208,7 +208,7 @@ IRB runs in parallel from P2 and must be approved before P2-12 pilots involving 
 | Spikes fail budget | P0 numbers | Re-plan tiers; desktop-first research flow while optimizing |
 | Team bandwidth | Phase slips > 2 wks | Cut Could/Should features (PRD §8) before research features |
 | IRB delay | No approval by end of P3 | Run system benchmarks first; submit systems spin-off (X-1) |
-| Novelty threat (new paper appears) | Monthly arXiv/VIS scan | Emphasize C1+C3 coupling story; adjust related work |
+| Novelty threat (new paper appears) | Monthly arXiv/VIS scan | Refresh primary sources and reassess each contribution against its own evidence |
 | Hardware (Quest 2 support ends ~2027) | Browser updates stop | Validate on Quest 3 if obtainable; keep AVP results |
 
 ---
@@ -219,3 +219,14 @@ IRB runs in parallel from P2 and must be approved before P2-12 pilots involving 
 2. Create GitHub repo + project board with P0 tasks.
 3. Start P0-1, P0-2, P0-3 in parallel (server) and P0-4 (client).
 4. Book weekly sync; first decision review at end of P0.
+
+## 9. Research gap closure checkpoints
+
+| Gate | Deliverable | Decision |
+|---|---|---|
+| Before P3 merge claim | Labeled dependency-conflict corpus and generic three-way comparator | Retain C1 as supporting engineering unless domain-specific benefits are demonstrated |
+| Before P4 tuning | Consented natural traces and frozen calibration/test split | Establish sharing opportunity; reconsider scheduler investment if opportunity is scarce |
+| Before P5 participant study | B0/B1/B2, independent interface flags, pilot task/precision report | Freeze protocol and scope; separate interaction and system effects |
+| Before submission | Claim-to-evidence table, verified references, implementation status, reproducible figures | Remove claims unsupported by implementation or results; report failures |
+
+These checkpoints are documentation requirements for future implementation. This revision does not claim that the algorithms, corpus, traces, or study already exist.

@@ -1,6 +1,6 @@
 # 10 — Build Plan (module-by-module)
 
-**Version:** 0.1 (approved by user) · **Date:** 2026-11-02
+**Version:** 0.2 (research-gap revision) · **Date:** 2026-11-04
 **Depends on:** `03_TRD.md`, `07_TESTING.md`, `08_DEV_RULES.md`, `09_IMPLEMENTATION_PLAN.md` · **Refines:** `09` §3 into small, testable modules
 
 Why this doc: `09` plans by phase. This doc breaks P0–P2 into modules that each end in a test you can watch pass, defines the per-issue development cycle, the GitHub setup, the Quest 2 automated test harness, and the 2-headset collaboration test plan. P3+ is broken into modules at each phase gate.
@@ -156,3 +156,7 @@ Same tables as `09_IMPLEMENTATION_PLAN.md` §3.
 - The CI matrix maps to Testing §11.
 - The Quest harness is proven in M0.3 by `quest:check` on the hello-WebXR page, returning fps ≥ 72 and no console errors.
 - The 2-headset path is proven at the P2 gate by L3 scenarios passing on both headsets.
+
+## 10. Research acceptance additions (2026-11-04)
+
+The P0/P1 module sequence remains intact. Before claiming research readiness, implement the gap-closure checkpoints in Implementation Plan §9 and Testing §§9–10. Later module definitions must include canonical-state checks, dependency-aware merge validation, B0/B1/B2 configurations, independent branching/awareness flags, per-connection cost instrumentation, and held-out trace evaluation. Do not equate a completed engineering module with a demonstrated publication contribution. No code or device validation status changes as part of this documentation revision.
