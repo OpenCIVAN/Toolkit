@@ -28,6 +28,7 @@ Order is by dependency, not by importance: PRD → Architecture → TRD → Sche
 
 | Date | Doc | Change |
 |---|---|---|
+| 2026-11-04 | 01, 00 | Added short venue/year labels to comparison entries; retained explicit journal, poster, preprint and software distinctions. |
 | 2026-11-04 | 01, 00 | Added verified scientific-data precedents: IEEE Visualization 2005 VisTrails and TVCG neuron tracing / collaborative radiation-treatment planning; strengthened scientific overlap comparison without adding venues to table cells. |
 | 2026-11-04 | 01, 00 | Removed venue labels from comparison table columns at user request; publication details retained in the reference list. |
 | 2026-11-04 | 01, 00 | Added publication venues or explicit preprint/software/book source types to comparison work entries; clarified differentiation as candidate CIVA contributions requiring evidence. |

@@ -91,19 +91,21 @@ Shared analysis state does not imply a shared viewpoint. Equal render states and
 
 | System | Browser / WebXR | Multi-user collaboration | Scientific visualization workflows | Branching / merge scope | Shared rendering or computation |
 |---|---|---|---|---|---|
-| Hybrid XR RaaS [R5]| Unity/Unreal clients | Yes | ParaView/VTK | Unverified | Remote rendering established; cross-user reuse policy unverified |
-| VDI [R8]| Unverified | Unverified | Remote volume visualization | Unverified | View-dependent representation reused for viewpoint changes; multi-user allocation unverified |
-| Coterie [R10]| Unity/Daydream implementation | Yes | Unverified | Unverified | Yes: similar background frames cached/reused |
-| Effect-based multi-viewer caching [R11]| Unverified | Multiple viewers; collaborative analysis unverified | Unverified | Unverified | Yes: world-space/on-surface effect caches |
-| Branch-Explore-Merge [R12]| Tabletop/tablet implementation; WebXR unverified | Yes | Partial: multidimensional visual exploration | Branch/explore/merge visual query state | Unverified |
-| VisTrails [R18, R19]| WebXR unverified | Partial: provenance-supported collaborative analysis | Yes: scientific workflows and visualization | Workflow versions and comparison; explicit collaborative merge validation unverified | Unverified for multi-user view sharing |
-| VRGit [R14]| Unverified | Yes | Unverified | VR content versions, branches, previews and reuse | Unverified |
-| CoBranchMR [R15]| Unverified | Yes | Unverified | Spatial object branches, merge and conflict resolution | Unverified |
-| CrossAtlas [R7] | Yes: WebXR and desktop | Yes | Spatial referencing; scientific pipeline authoring unverified | Unverified | Unverified |
-| RaivenTracks [R16]| Unverified | Unverified | Yes: validated visualization specifications | Branchable checkpoints; collaborative merge unverified | Unverified |
-| Radiation-treatment planning system [R21] | Unverified | Yes: networked multi-user VR | Patient-specific dose volumes and anatomical structures; comparative volume/surface visualization | Plan comparison established; branch/merge unverified | Cross-user render reuse unverified |
-| VR neuron-tracing tool [R20] | Unverified | Unverified | Terabyte-scale microscopy volumes and neuron tracing | Unverified | Scalable data management established; cross-user reuse unverified |
+| Hybrid XR RaaS [R5] (SA Posters ’25)| Unity/Unreal clients | Yes | ParaView/VTK | Unverified | Remote rendering established; cross-user reuse policy unverified |
+| VDI [R8] (PacificVis ’23)| Unverified | Unverified | Remote volume visualization | Unverified | View-dependent representation reused for viewpoint changes; multi-user allocation unverified |
+| Coterie [R10] (ASPLOS ’20)| Unity/Daydream implementation | Yes | Unverified | Unverified | Yes: similar background frames cached/reused |
+| Effect-based multi-viewer caching [R11] (TOG ’23)| Unverified | Multiple viewers; collaborative analysis unverified | Unverified | Unverified | Yes: world-space/on-surface effect caches |
+| Branch-Explore-Merge [R12] (ITS ’12)| Tabletop/tablet implementation; WebXR unverified | Yes | Partial: multidimensional visual exploration | Branch/explore/merge visual query state | Unverified |
+| VisTrails [R18, R19] (VIS ’05; book chapter)| WebXR unverified | Partial: provenance-supported collaborative analysis | Yes: scientific workflows and visualization | Workflow versions and comparison; explicit collaborative merge validation unverified | Unverified for multi-user view sharing |
+| VRGit [R14] (CHI ’23)| Unverified | Yes | Unverified | VR content versions, branches, previews and reuse | Unverified |
+| CoBranchMR [R15] (arXiv ’26)| Unverified | Yes | Unverified | Spatial object branches, merge and conflict resolution | Unverified |
+| CrossAtlas [R7] (software) | Yes: WebXR and desktop | Yes | Spatial referencing; scientific pipeline authoring unverified | Unverified | Unverified |
+| RaivenTracks [R16] (arXiv ’26)| Unverified | Unverified | Yes: validated visualization specifications | Branchable checkpoints; collaborative merge unverified | Unverified |
+| Radiation-treatment planning system [R21] (TVCG ’26) | Unverified | Yes: networked multi-user VR | Patient-specific dose volumes and anatomical structures; comparative volume/surface visualization | Plan comparison established; branch/merge unverified | Cross-user render reuse unverified |
+| VR neuron-tracing tool [R20] (TVCG ’18) | Unverified | Unverified | Terabyte-scale microscopy volumes and neuron tracing | Unverified | Scalable data management established; cross-user reuse unverified |
 | **CIVA Toolkit (proposed)** | **WebXR/desktop planned; P0 WebXR client exists** | **Planned** | **Curated ParaView/VTK pipelines planned** | **Fork/compare/merge with dependency validation planned** | **Exact-state, quality-constrained view sharing planned; adaptive benefit unproven** |
+
+Venue labels are abbreviated: SA Posters = SIGGRAPH Asia Posters; VIS = IEEE Visualization; TOG and TVCG are journals. arXiv and software labels do not imply conference publication.
 
 The distinctive research hypothesis is coordination across the CIVA columns. This matrix does not establish that the combination is unprecedented or that CIVA outperforms these systems. Rendering reuse alone does not establish bandwidth savings.
 
@@ -115,15 +117,15 @@ This table describes supported overlap, not an exhaustive feature-absence matrix
 
 | Work | Established overlap | CIVA candidate contribution — evidence required |
 |---|---|---|
-| Branch-Explore-Merge [R12]| Parallel private exploration and reintegration into shared visual analysis | Scientific pipeline dependencies and their relationship to resource allocation |
-| VisTrails [R18, R19]| Scientific workflow provenance, version navigation, and comparison | Collaborative merge validation and rendering coordination beyond workflow history |
-| VRGit [R14]| VR branching, history, previews, and collaboration awareness | Task-specific value for scientific analysis |
-| CoBranchMR [R15]| Spatial branch/merge and conflict resolution | Scientific dependency conflicts and measured interaction benefits |
-| Hybrid XR RaaS [R5]| Server-side ParaView/VTK with multi-user XR clients | Adaptive sharing policy beyond the server/client architecture |
-| VDI [R8]| View-dependent volume representations for remote viewpoint changes | Multi-user allocation and scientific fidelity evaluation |
-| Coterie [R10]; effect-based caching [R11]| Reusing frames or rendering computations in multi-viewer settings | Workload-specific evidence and policy improvements over a simple sharing baseline |
-| CrossAtlas [R7] | Browser-based VR/desktop collaboration and Yjs synchronization | CRDT synchronization and cross-device access are implementation choices |
-| RaivenTracks [R16]| Branchable validated visualization specifications | Collaborative reconciliation and resource coordination beyond branchable checkpoints |
+| Branch-Explore-Merge [R12] (ITS ’12)| Parallel private exploration and reintegration into shared visual analysis | Scientific pipeline dependencies and their relationship to resource allocation |
+| VisTrails [R18, R19] (VIS ’05; book chapter)| Scientific workflow provenance, version navigation, and comparison | Collaborative merge validation and rendering coordination beyond workflow history |
+| VRGit [R14] (CHI ’23)| VR branching, history, previews, and collaboration awareness | Task-specific value for scientific analysis |
+| CoBranchMR [R15] (arXiv ’26)| Spatial branch/merge and conflict resolution | Scientific dependency conflicts and measured interaction benefits |
+| Hybrid XR RaaS [R5] (SA Posters ’25)| Server-side ParaView/VTK with multi-user XR clients | Adaptive sharing policy beyond the server/client architecture |
+| VDI [R8] (PacificVis ’23)| View-dependent volume representations for remote viewpoint changes | Multi-user allocation and scientific fidelity evaluation |
+| Coterie [R10] (ASPLOS ’20); effect-based caching [R11] (TOG ’23)| Reusing frames or rendering computations in multi-viewer settings | Workload-specific evidence and policy improvements over a simple sharing baseline |
+| CrossAtlas [R7] (software) | Browser-based VR/desktop collaboration and Yjs synchronization | CRDT synchronization and cross-device access are implementation choices |
+| RaivenTracks [R16] (arXiv ’26)| Branchable validated visualization specifications | Collaborative reconciliation and resource coordination beyond branchable checkpoints |
 
 ### 7.2 Claim boundary
 
