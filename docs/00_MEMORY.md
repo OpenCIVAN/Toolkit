@@ -28,6 +28,7 @@ Order is by dependency, not by importance: PRD → Architecture → TRD → Sche
 
 | Date | Doc | Change |
 |---|---|---|
+| 2026-11-04 | 01, 00 | Removed venue labels from comparison table columns at user request; publication details retained in the reference list. |
 | 2026-11-04 | 01, 00 | Added publication venues or explicit preprint/software/book source types to comparison work entries; clarified differentiation as candidate CIVA contributions requiring evidence. |
 | 2026-11-04 | 01, 00 | Added explicit side-by-side comparison of ten prior systems with proposed CIVA in PRD §7.1; marked unsupported capabilities Unverified and CIVA research features Planned. |
 | 2026-11-04 | 10 | Added research acceptance requirements; module completion status unchanged. |

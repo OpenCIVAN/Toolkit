@@ -49,9 +49,9 @@ Shared analysis state does not imply a shared viewpoint. Equal render states and
 
 | Persona | Context | Needs | Device |
 |---|---|---|---|
-| **Lead analyst** — domain scientist (e.g., CFD, space weather, materials) | Owns the dataset and the question; drives the session | Load data, build pipeline quickly, try alternatives, keep a record of what was tried | Quest 2 / Vision Pro |
-| **Remote collaborator** — peer scientist at another site | Joins mid-session, explores own hypothesis | See what lead sees, point at features, fork own view, merge findings, talk | Quest 2 / Vision Pro / desktop |
-| **Co-located team** — 2–4 people in one lab | Same room, separate headsets | Shared physical alignment of the dataset, no avatar-in-body collisions, natural voice | Quest 2 ×N |
+| **Lead analyst**| Owns the dataset and the question; drives the session | Load data, build pipeline quickly, try alternatives, keep a record of what was tried | Quest 2 / Vision Pro |
+| **Remote collaborator**| Joins mid-session, explores own hypothesis | See what lead sees, point at features, fork own view, merge findings, talk | Quest 2 / Vision Pro / desktop |
+| **Co-located team**| Same room, separate headsets | Shared physical alignment of the dataset, no avatar-in-body collisions, natural voice | Quest 2 ×N |
 | **Observer / student** | Watches, asks questions | Follow a presenter's view, low cognitive load, no accidental edits | Desktop or headset, viewer role |
 | **Toolkit developer / researcher** | Extends or evaluates the system | Clear APIs, telemetry export, reproducible experiments | Desktop |
 
@@ -89,18 +89,18 @@ Shared analysis state does not imply a shared viewpoint. Equal render states and
 
 **Legend:** Yes = supported by the cited source; Partial = narrower capability described in the cell; Unverified = not established from the sources reviewed; Planned = CIVA requirement awaiting implementation and evaluation. Unverified does not mean absent. The CIVA row describes the proposed system, not completed capabilities. References and publication types are listed in §14.
 
-| System and publication venue / source | Browser / WebXR | Multi-user collaboration | Scientific visualization workflows | Branching / merge scope | Shared rendering or computation |
+| System | Browser / WebXR | Multi-user collaboration | Scientific visualization workflows | Branching / merge scope | Shared rendering or computation |
 |---|---|---|---|---|---|
-| Hybrid XR RaaS [R5] — SIGGRAPH Asia 2025 Posters | Unity/Unreal clients | Yes | ParaView/VTK | Unverified | Remote rendering established; cross-user reuse policy unverified |
-| VDI [R8] — IEEE PacificVis 2023 | Unverified | Unverified | Remote volume visualization | Unverified | View-dependent representation reused for viewpoint changes; multi-user allocation unverified |
-| Coterie [R10] — ACM ASPLOS 2020 | Unity/Daydream implementation | Yes | Unverified | Unverified | Yes: similar background frames cached/reused |
-| Effect-based multi-viewer caching [R11] — ACM TOG 42(4), 2023 | Unverified | Multiple viewers; collaborative analysis unverified | Unverified | Unverified | Yes: world-space/on-surface effect caches |
-| Branch-Explore-Merge [R12] — ACM ITS 2012 | Tabletop/tablet implementation; WebXR unverified | Yes | Partial: multidimensional visual exploration | Branch/explore/merge visual query state | Unverified |
-| VisTrails [R18] — The Architecture of Open Source Applications, vol. 1 (book chapter) | WebXR unverified | Partial: provenance-supported collaborative analysis | Yes: scientific workflows and visualization | Workflow versions and comparison; explicit collaborative merge validation unverified | Unverified for multi-user view sharing |
-| VRGit [R14] — ACM CHI 2023 | Unverified | Yes | Unverified | VR content versions, branches, previews and reuse | Unverified |
-| CoBranchMR [R15] — arXiv preprint, 2026 | Unverified | Yes | Unverified | Spatial object branches, merge and conflict resolution | Unverified |
-| CrossAtlas [R7] — GitHub software repository; paper venue not verified | Yes: WebXR and desktop | Yes | Spatial referencing; scientific pipeline authoring unverified | Unverified | Unverified |
-| RaivenTracks [R16] — arXiv preprint, 2026 | Unverified | Unverified | Yes: validated visualization specifications | Branchable checkpoints; collaborative merge unverified | Unverified |
+| Hybrid XR RaaS [R5]| Unity/Unreal clients | Yes | ParaView/VTK | Unverified | Remote rendering established; cross-user reuse policy unverified |
+| VDI [R8]| Unverified | Unverified | Remote volume visualization | Unverified | View-dependent representation reused for viewpoint changes; multi-user allocation unverified |
+| Coterie [R10]| Unity/Daydream implementation | Yes | Unverified | Unverified | Yes: similar background frames cached/reused |
+| Effect-based multi-viewer caching [R11]| Unverified | Multiple viewers; collaborative analysis unverified | Unverified | Unverified | Yes: world-space/on-surface effect caches |
+| Branch-Explore-Merge [R12]| Tabletop/tablet implementation; WebXR unverified | Yes | Partial: multidimensional visual exploration | Branch/explore/merge visual query state | Unverified |
+| VisTrails [R18]| WebXR unverified | Partial: provenance-supported collaborative analysis | Yes: scientific workflows and visualization | Workflow versions and comparison; explicit collaborative merge validation unverified | Unverified for multi-user view sharing |
+| VRGit [R14]| Unverified | Yes | Unverified | VR content versions, branches, previews and reuse | Unverified |
+| CoBranchMR [R15]| Unverified | Yes | Unverified | Spatial object branches, merge and conflict resolution | Unverified |
+| CrossAtlas [R7]; paper venue not verified | Yes: WebXR and desktop | Yes | Spatial referencing; scientific pipeline authoring unverified | Unverified | Unverified |
+| RaivenTracks [R16]| Unverified | Unverified | Yes: validated visualization specifications | Branchable checkpoints; collaborative merge unverified | Unverified |
 | **CIVA Toolkit (proposed)** | **WebXR/desktop planned; P0 WebXR client exists** | **Planned** | **Curated ParaView/VTK pipelines planned** | **Fork/compare/merge with dependency validation planned** | **Exact-state, quality-constrained view sharing planned; adaptive benefit unproven** |
 
 The distinctive research hypothesis is coordination across the CIVA columns. This matrix does not establish that the combination is unprecedented or that CIVA outperforms these systems. Rendering reuse alone does not establish bandwidth savings.
@@ -111,17 +111,17 @@ The final column identifies what CIVA would need to contribute beyond each prece
 
 This table describes supported overlap, not an exhaustive feature-absence matrix. Publication status and source links are recorded in §14.
 
-| Work and publication venue / source | Established overlap | CIVA candidate contribution — evidence required |
+| Work | Established overlap | CIVA candidate contribution — evidence required |
 |---|---|---|
-| Branch-Explore-Merge [R12] — ACM ITS 2012 | Parallel private exploration and reintegration into shared visual analysis | Scientific pipeline dependencies and their relationship to resource allocation |
-| VisTrails [R18] — The Architecture of Open Source Applications, vol. 1 (book chapter) | Scientific workflow provenance, version navigation, and comparison | Collaborative merge validation and rendering coordination beyond workflow history |
-| VRGit [R14] — ACM CHI 2023 | VR branching, history, previews, and collaboration awareness | Task-specific value for scientific analysis |
-| CoBranchMR [R15] — arXiv preprint, 2026 | Spatial branch/merge and conflict resolution | Scientific dependency conflicts and measured interaction benefits |
-| Hybrid XR RaaS [R5] — SIGGRAPH Asia 2025 Posters | Server-side ParaView/VTK with multi-user XR clients | Adaptive sharing policy beyond the server/client architecture |
-| VDI [R8] — IEEE PacificVis 2023 | View-dependent volume representations for remote viewpoint changes | Multi-user allocation and scientific fidelity evaluation |
-| Coterie [R10] — ACM ASPLOS 2020; effect-based caching [R11] — ACM TOG 42(4), 2023 | Reusing frames or rendering computations in multi-viewer settings | Workload-specific evidence and policy improvements over a simple sharing baseline |
-| CrossAtlas [R7] — GitHub software repository; paper venue not verified | Browser-based VR/desktop collaboration and Yjs synchronization | CRDT synchronization and cross-device access are implementation choices |
-| RaivenTracks [R16] — arXiv preprint, 2026 | Branchable validated visualization specifications | Collaborative reconciliation and resource coordination beyond branchable checkpoints |
+| Branch-Explore-Merge [R12]| Parallel private exploration and reintegration into shared visual analysis | Scientific pipeline dependencies and their relationship to resource allocation |
+| VisTrails [R18]| Scientific workflow provenance, version navigation, and comparison | Collaborative merge validation and rendering coordination beyond workflow history |
+| VRGit [R14]| VR branching, history, previews, and collaboration awareness | Task-specific value for scientific analysis |
+| CoBranchMR [R15]| Spatial branch/merge and conflict resolution | Scientific dependency conflicts and measured interaction benefits |
+| Hybrid XR RaaS [R5]| Server-side ParaView/VTK with multi-user XR clients | Adaptive sharing policy beyond the server/client architecture |
+| VDI [R8]| View-dependent volume representations for remote viewpoint changes | Multi-user allocation and scientific fidelity evaluation |
+| Coterie [R10]; effect-based caching [R11]| Reusing frames or rendering computations in multi-viewer settings | Workload-specific evidence and policy improvements over a simple sharing baseline |
+| CrossAtlas [R7]; paper venue not verified | Browser-based VR/desktop collaboration and Yjs synchronization | CRDT synchronization and cross-device access are implementation choices |
+| RaivenTracks [R16]| Branchable validated visualization specifications | Collaborative reconciliation and resource coordination beyond branchable checkpoints |
 
 ### 7.2 Claim boundary
 
