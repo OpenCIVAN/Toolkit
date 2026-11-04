@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-import { clickEnterVr, readStats } from '../cdp.ts';
+import { clickEnterVr, readRendering, readStats } from '../cdp.ts';
 import type { Check } from '../result.ts';
 import type { Scenario, ScenarioContext, ScenarioOutcome } from './types.ts';
 
@@ -26,6 +26,19 @@ export const helloWebxr: Scenario = {
       detail: hookReady ? 'window.__civa is published' : 'window.__civa not found after 15 s',
     });
     if (!hookReady) return { checks, fps: null, inXr: null };
+
+    const rendering = await readRendering(page);
+    const renderingOk = rendering.visible && rendering.ticking;
+    checks.push({
+      name: 'page rendering',
+      pass: renderingOk,
+      detail: renderingOk
+        ? 'page is visible and receiving animation frames'
+        : rendering.visible
+          ? 'page is visible but received no animation frames in 3 s'
+          : 'page is hidden: the headset is probably asleep or another tab is on top (put it on, or leave keep-awake enabled)',
+    });
+    if (!renderingOk) return { checks, fps: null, inXr: null };
 
     if (profile.requireXr) {
       let entered = false;

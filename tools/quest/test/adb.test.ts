@@ -71,6 +71,17 @@ describe('createAdb', () => {
     ]);
   });
 
+  it('holds and releases the keep-awake override through the device shell', async () => {
+    const { exec, calls } = fakeExec();
+    const adb = createAdb(exec, { serial: 'ABC' });
+    await adb.keepAwake();
+    await adb.releaseAwake();
+    expect(calls).toEqual([
+      ['adb', '-s', 'ABC', 'shell', 'am broadcast -a com.oculus.vrpowermanager.prox_close'],
+      ['adb', '-s', 'ABC', 'shell', 'am broadcast -a com.oculus.vrpowermanager.automation_disable'],
+    ]);
+  });
+
   it('returns raw bytes from exec-out screencap', async () => {
     const png = Buffer.from([0x89, 0x50, 0x4e, 0x47]);
     const { exec, calls } = fakeExec(png);

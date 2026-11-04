@@ -6,6 +6,13 @@ export const QUEST_BROWSER_PACKAGE = 'com.oculus.browser';
 /** Abstract socket where Quest Browser exposes the Chrome DevTools protocol. */
 export const DEVTOOLS_SOCKET = 'localabstract:chrome_devtools_remote';
 
+/**
+ * Fake "headset is worn" so Quest Browser keeps rendering during unattended runs (Build Plan §5).
+ * UNVERIFIED on a device; `automation_disable` hands control back to the real sensor.
+ */
+export const KEEP_AWAKE_ON = 'am broadcast -a com.oculus.vrpowermanager.prox_close';
+export const KEEP_AWAKE_OFF = 'am broadcast -a com.oculus.vrpowermanager.automation_disable';
+
 export interface Device {
   readonly serial: string;
   /** `device`, `unauthorized`, `offline`, ... */
@@ -46,6 +53,9 @@ export interface Adb {
   reverse(port: number): Promise<void>;
   forward(localPort: number): Promise<void>;
   openUrl(url: string): Promise<void>;
+  /** Keep the headset awake as if worn. Call releaseAwake() afterwards. */
+  keepAwake(): Promise<void>;
+  releaseAwake(): Promise<void>;
   screencap(): Promise<Buffer>;
   shell(command: string): Promise<string>;
 }
@@ -91,6 +101,12 @@ export function createAdb(exec: Exec, options: AdbOptions = {}): Adb {
     async openUrl(url) {
       const command = `am start -a android.intent.action.VIEW -d ${shellQuote(url)} ${QUEST_BROWSER_PACKAGE}`;
       await run(await target(['shell', command]));
+    },
+    async keepAwake() {
+      await run(await target(['shell', KEEP_AWAKE_ON]));
+    },
+    async releaseAwake() {
+      await run(await target(['shell', KEEP_AWAKE_OFF]));
     },
     async screencap() {
       const { stdout } = await run(await target(['exec-out', 'screencap', '-p']));

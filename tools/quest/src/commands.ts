@@ -43,18 +43,20 @@ export async function open(deps: CommandDeps, url: string): Promise<void> {
 }
 
 export async function enterVr(deps: CommandDeps, options: CommandOptions): Promise<void> {
-  const { connection } = await startSession(deps, options, 'about:blank');
+  const session = await startSession(deps, options, 'about:blank');
+  const { connection } = session;
   try {
     await clickEnterVr(connection.page);
     await connection.page.waitForTimeout(1000);
     deps.print(JSON.stringify({ stats: await readStats(connection.page) }));
   } finally {
-    await connection.browser.close();
+    await session.close();
   }
 }
 
 export async function metrics(deps: CommandDeps, options: CommandOptions): Promise<void> {
-  const { connection, device } = await startSession(deps, options, 'about:blank');
+  const session = await startSession(deps, options, 'about:blank');
+  const { connection, device } = session;
   try {
     deps.print(
       JSON.stringify({
@@ -64,7 +66,7 @@ export async function metrics(deps: CommandDeps, options: CommandOptions): Promi
       }),
     );
   } finally {
-    await connection.browser.close();
+    await session.close();
   }
 }
 
@@ -132,7 +134,8 @@ export async function check(
   const base = PROFILES[options.profile];
   const profile = options.minFps === undefined ? base : { ...base, minFps: options.minFps };
 
-  const { connection, device } = await startSession(deps, options, 'about:blank', url);
+  const session = await startSession(deps, options, 'about:blank', url);
+  const { connection, device } = session;
   const consoleLog = collectConsole(connection.page);
   const checks: Check[] = [];
   let fps: number | null = null;
@@ -167,7 +170,7 @@ export async function check(
       });
     }
   }
-  await connection.browser.close();
+  await session.close();
 
   const classified = classifyConsole(consoleLog.entries, options.strict);
   const report: CheckReport = {

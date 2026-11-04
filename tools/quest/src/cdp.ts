@@ -57,9 +57,60 @@ export async function readStats(page: Page): Promise<CivaStats | null> {
 }
 
 /**
- * Clicks the Enter VR button. Playwright clicks through CDP `Input.dispatchMouseEvent`, which the
- * browser treats as a user gesture, so `requestSession` is allowed (Build Plan §5).
+ * Clicks the Enter VR button with raw CDP `Input.dispatchMouseEvent` events. They are trusted
+ * input, so the browser counts them as a user gesture and allows `requestSession` (Build Plan §5).
+ * Playwright's own `click()` is avoided on purpose: its actionability checks wait for animation
+ * frames, which never come while the headset is asleep, so it only times out without saying why.
  */
 export async function clickEnterVr(page: Page): Promise<void> {
-  await page.getByRole('button', { name: /enter vr/i }).click({ timeout: 10_000 });
+  const point = await page.evaluate(() => {
+    const button = [...document.querySelectorAll('button')].find((b) =>
+      /enter vr/i.test(b.textContent ?? ''),
+    );
+    if (!button) return null;
+    const rect = button.getBoundingClientRect();
+    return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+  });
+  if (!point) throw new Error('Enter VR button not found on the page');
+  const cdp = await page.context().newCDPSession(page);
+  try {
+    const base = { x: point.x, y: point.y, button: 'left' as const };
+    await cdp.send('Input.dispatchMouseEvent', { ...base, type: 'mouseMoved' });
+    await cdp.send('Input.dispatchMouseEvent', { ...base, type: 'mousePressed', clickCount: 1 });
+    await cdp.send('Input.dispatchMouseEvent', { ...base, type: 'mouseReleased', clickCount: 1 });
+  } finally {
+    await cdp.detach();
+  }
+}
+
+export interface RenderingState {
+  readonly visible: boolean;
+  /** At least three animation frames arrived within the timeout. */
+  readonly ticking: boolean;
+}
+
+/**
+ * Whether the page is visible and receiving animation frames. A sleeping headset or a hidden tab
+ * pauses `requestAnimationFrame`, which makes every later fps and click check meaningless.
+ */
+export async function readRendering(page: Page, timeoutMs = 3000): Promise<RenderingState> {
+  return page.evaluate(
+    (timeout) =>
+      new Promise<{ visible: boolean; ticking: boolean }>((resolve) => {
+        const visible = document.visibilityState === 'visible';
+        let frames = 0;
+        const timer = setTimeout(() => resolve({ visible, ticking: false }), timeout);
+        const step = () => {
+          frames += 1;
+          if (frames >= 3) {
+            clearTimeout(timer);
+            resolve({ visible, ticking: true });
+          } else {
+            requestAnimationFrame(step);
+          }
+        };
+        requestAnimationFrame(step);
+      }),
+    timeoutMs,
+  );
 }

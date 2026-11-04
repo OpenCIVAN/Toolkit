@@ -24,6 +24,7 @@ Options
   --serial <id>        device serial (needed when several headsets are connected)
   --endpoint <url>     DevTools endpoint; skips adb (e.g. http://127.0.0.1:9222 for desktop Chrome)
   --no-adb             do not use adb at all
+  --no-wake            do not keep the headset awake while running (default: keep awake as if worn)
   --profile <name>     quest (default: enter VR, 72 fps) | desktop (no VR, 30 fps)
   --min-fps <n>        override the profile's fps threshold
   --sample-seconds <n> seconds to collect frames (default 3)
@@ -40,6 +41,7 @@ async function main(argv: string[]): Promise<number> {
       serial: { type: 'string' },
       endpoint: { type: 'string' },
       'no-adb': { type: 'boolean', default: false },
+      'no-wake': { type: 'boolean', default: false },
       profile: { type: 'string', default: 'quest' },
       scenario: { type: 'string', default: 'hello-webxr' },
       'min-fps': { type: 'string' },
@@ -75,6 +77,7 @@ async function main(argv: string[]): Promise<number> {
   };
   const options: commands.CommandOptions = {
     noAdb: values['no-adb'],
+    keepAwake: !values['no-wake'],
     outDir: values.out,
     ...(values.endpoint === undefined ? {} : { endpoint: values.endpoint }),
     ...(values.serial === undefined ? {} : { serial: values.serial }),

@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { type Browser, chromium } from 'playwright-core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createAdb } from '../src/adb.ts';
-import { connectPage } from '../src/cdp.ts';
+import { clickEnterVr, connectPage, readRendering } from '../src/cdp.ts';
 import { type CheckOptions, type CommandDeps, check } from '../src/commands.ts';
 import { realExec } from '../src/exec.ts';
 
@@ -53,6 +53,10 @@ beforeAll(async () => {
     if (req.url === '/broken') res.end(FIXTURE('console.error("boom from fixture");'));
     else if (req.url === '/known')
       res.end(FIXTURE(`console.warn(${JSON.stringify(CLOCK_WARNING)});`));
+    else if (req.url === '/click')
+      res.end(
+        `<!doctype html><title>click</title><button id="vr">Enter VR</button><script>document.getElementById('vr').addEventListener('click', (e) => { window.__click = { trusted: e.isTrusted, activation: navigator.userActivation.isActive }; });</script>`,
+      );
     else if (req.url === '/nohook') res.end('<!doctype html><title>no hook</title><p>nothing</p>');
     else res.end(FIXTURE(''));
   });
@@ -104,7 +108,7 @@ describe('quest:check over CDP (headless Chromium stand-in)', () => {
     expect(report.pass).toBe(true);
     expect(report.profile).toBe('desktop');
     expect(report.fps).toBeGreaterThan(20);
-    expect(report.checks.map((c) => c.name)).toEqual(['stats hook', 'fps']);
+    expect(report.checks.map((c) => c.name)).toEqual(['stats hook', 'page rendering', 'fps']);
     expect(JSON.parse(printed[0] ?? '{}').pass).toBe(true);
     const json = (await readdir(outDir)).find((f) => f.endsWith('-hello-webxr.json'));
     expect(json).toBeDefined();
@@ -138,5 +142,36 @@ describe('quest:check over CDP (headless Chromium stand-in)', () => {
     const report = await check(deps([]), { ...options(), minFps: 500 }, `${baseUrl}/`);
     expect(report.pass).toBe(false);
     expect(report.checks.find((c) => c.name === 'fps')?.pass).toBe(false);
+  });
+});
+
+describe('CDP primitives (headless Chromium stand-in)', () => {
+  async function pageAt(path: string) {
+    const connection = await connectPage(`http://127.0.0.1:${CDP_PORT}`);
+    await connection.page.goto(`${baseUrl}${path}`);
+    return connection;
+  }
+
+  it('clickEnterVr sends a trusted click that counts as a user activation', async (ctx) => {
+    if (!browser) return ctx.skip();
+    const { page, browser: attached } = await pageAt('/click');
+    await clickEnterVr(page);
+    const info = await page.evaluate(() => (window as unknown as { __click?: unknown }).__click);
+    expect(info).toEqual({ trusted: true, activation: true });
+    await attached.close();
+  });
+
+  it('clickEnterVr explains a missing button', async (ctx) => {
+    if (!browser) return ctx.skip();
+    const { page, browser: attached } = await pageAt('/nohook');
+    await expect(clickEnterVr(page)).rejects.toThrow(/Enter VR button not found/);
+    await attached.close();
+  });
+
+  it('readRendering sees a visible page that receives frames', async (ctx) => {
+    if (!browser) return ctx.skip();
+    const { page, browser: attached } = await pageAt('/');
+    expect(await readRendering(page)).toEqual({ visible: true, ticking: true });
+    await attached.close();
   });
 });

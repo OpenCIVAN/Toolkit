@@ -32,7 +32,7 @@ pnpm quest:check http://localhost:5173 --scenario hello-webxr   # in another
 
 ### Options
 
-`--serial <id>` (needed with several headsets), `--profile quest|desktop`, `--min-fps <n>`, `--sample-seconds <n>`, `--strict` (console warnings fail), `--out <dir>` (default `quest-out/`), `--endpoint <url>` (skip adb; e.g. desktop Chrome started with `--remote-debugging-port=9222`), `--no-adb`, `--adb <path>`.
+`--no-wake` (do not hold the keep-awake override; by default the harness broadcasts `prox_close` so the headset behaves as if worn while it runs, and releases it afterwards), `--serial <id>` (needed with several headsets), `--profile quest|desktop`, `--min-fps <n>`, `--sample-seconds <n>`, `--strict` (console warnings fail), `--out <dir>` (default `quest-out/`), `--endpoint <url>` (skip adb; e.g. desktop Chrome started with `--remote-debugging-port=9222`), `--no-adb`, `--adb <path>`.
 
 ### Report
 
@@ -46,7 +46,7 @@ pnpm quest:check http://localhost:5173 --scenario hello-webxr   # in another
 
 | Name | Checks |
 |---|---|
-| `hello-webxr` | page loads; `window.__civa` appears; (quest profile) Enter VR makes `inXr` true; average fps ≥ 72 (quest) or ≥ 30 (desktop), compared after rounding |
+| `hello-webxr` | page loads; `window.__civa` appears; page is visible and receiving animation frames; (quest profile) Enter VR makes `inXr` true; average fps ≥ 72 (quest) or ≥ 30 (desktop), compared after rounding |
 
 Scenarios live in `src/scenarios/`. Collaboration scenarios (`join-and-see`, `shared-edit`, …) arrive in P2 (`tests/collab/scenarios/`).
 

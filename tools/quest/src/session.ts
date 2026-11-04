@@ -9,6 +9,8 @@ export interface SessionOptions {
   readonly endpoint?: string;
   /** Do not touch adb at all. */
   readonly noAdb: boolean;
+  /** Keep the headset awake as if worn while the session is open (default true). */
+  readonly keepAwake?: boolean;
 }
 
 export interface SessionDeps {
@@ -21,6 +23,8 @@ export interface Session {
   readonly connection: Connection;
   /** Model name of the headset, or null when adb is not used. */
   readonly device: string | null;
+  /** Detaches from the browser and releases keep-awake. Always call it. */
+  close(): Promise<void>;
 }
 
 /** Ports below this are not valid for `adb reverse` of a dev server URL. */
@@ -67,16 +71,40 @@ export async function startSession(
   reverseFor?: string,
 ): Promise<Session> {
   let device: string | null = null;
+  let wakeHeld = false;
   const endpoint = options.endpoint ?? defaultEndpoint();
   if (!options.noAdb && options.endpoint === undefined) {
     const serial = await deps.adb.resolveSerial();
     device = (await deps.adb.devices()).find((d) => d.serial === serial)?.model ?? serial;
+    if (options.keepAwake !== false) {
+      await deps.adb.keepAwake();
+      wakeHeld = true;
+    }
     await deps.adb.forward(DEFAULT_CDP_PORT);
     const port = reverseFor ? localPort(reverseFor) : null;
     if (port !== null) await deps.adb.reverse(port);
     await deps.adb.openUrl(openUrl);
     await deps.sleep(1500);
   }
-  const connection = await connectWithRetry(deps, endpoint, 10, 1000);
-  return { connection, device };
+  const release = async () => {
+    if (wakeHeld) {
+      wakeHeld = false;
+      await deps.adb.releaseAwake().catch(() => undefined);
+    }
+  };
+  let connection: Connection;
+  try {
+    connection = await connectWithRetry(deps, endpoint, 10, 1000);
+  } catch (error) {
+    await release();
+    throw error;
+  }
+  return {
+    connection,
+    device,
+    async close() {
+      await connection.browser.close();
+      await release();
+    },
+  };
 }
