@@ -19,7 +19,14 @@
     "format:check": "prettier --check .",
     "typecheck": "pnpm -r --if-present typecheck",
     "lint:md": "markdownlint-cli2",
-    "licenses": "node scripts/check-licenses.mjs"
+    "licenses": "node scripts/check-licenses.mjs",
+    "quest:devices": "pnpm --filter @civa/quest-tools quest devices",
+    "quest:open": "pnpm --filter @civa/quest-tools quest open",
+    "quest:enter-vr": "pnpm --filter @civa/quest-tools quest enter-vr",
+    "quest:metrics": "pnpm --filter @civa/quest-tools quest metrics",
+    "quest:shot": "pnpm --filter @civa/quest-tools quest shot",
+    "quest:record": "pnpm --filter @civa/quest-tools quest record",
+    "quest:check": "pnpm --filter @civa/quest-tools quest check"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
