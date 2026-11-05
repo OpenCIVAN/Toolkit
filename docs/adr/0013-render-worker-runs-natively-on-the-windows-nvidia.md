@@ -19,3 +19,9 @@ Worker in a Linux container on WSL2 (NVIDIA OpenGL in WSL2 containers unreliable
 ## Consequences
 
 See the rationale above and the related sections of `docs/02_ARCHITECTURE.md`. Changing this decision needs a new ADR that supersedes this one and a line in `docs/00_MEMORY.md` §3.
+
+## Update 2026-11-05
+
+- The Windows machine is confirmed as the GPU machine: NVIDIA GeForce RTX 3060, 12 GB, driver 610.60 (`docs/00_MEMORY.md`, Q-002).
+- Smart App Control (enforcing) blocked the unsigned conda-forge Python. The installed ParaView 6.2.0 `pvpython` is Kitware-signed and runs, so the worker uses it as its ParaView on Windows (D-029). The decision itself (native Windows worker, `Encoder` interface with an x264 fallback) is unchanged.
+- Open until the probes run: offscreen GPU rendering through `pvpython`, and the NVENC route.

@@ -238,7 +238,7 @@ Depth grid resolution is set by the warp mesh resolution (~128²–256²), not b
 | Decode + upload | async, off the XR frame critical path |
 | JS heap | ≤ 300 MB |
 
-### 5.4 Server (per session, reference GPU TBD — memory Q-002)
+### 5.4 Server (per session; reference GPU: NVIDIA GeForce RTX 3060, 12 GB, driver 610.60; NVENC session limit still to be measured, AQ-3)
 
 | Item | Target |
 |---|---|
