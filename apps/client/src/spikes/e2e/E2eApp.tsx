@@ -7,7 +7,7 @@ import { exposeCiva } from '../../civa-global.js';
 import type { StatsTracker } from '../../stats.js';
 import { parseAnnexBClip } from '../webcodecs/annexb.js';
 import { LatencyTracker } from './latency.js';
-import { type FrameHeader, parseFrameMessage, poseJson } from './wire.js';
+import { parseFrameMessage, poseJson } from './wire.js';
 
 /*
  * M0.7 throwaway loop, headset side: head pose up over a WebSocket, an H.264 frame down,
@@ -44,6 +44,12 @@ interface Run {
   bytes: number;
   codec: string | null;
   wsOpen: boolean;
+  decodeCalls: number;
+  decoderResets: number;
+  /** decodeCalls when the first decoder error arrived, to tell "first key frame" from later. */
+  firstErrorAtCall: number | null;
+  /** The first few chunks handed to the decoder, for diagnosing a failure at the start. */
+  firstChunks: { poseId: number; key: boolean; bytes: number }[];
 }
 
 interface PendingFrame {
@@ -81,13 +87,16 @@ function E2eScene({
     bytes: 0,
     codec: null,
     wsOpen: false,
+    decodeCalls: 0,
+    decoderResets: 0,
+    firstErrorAtCall: null,
+    firstChunks: [],
   });
   const socket = useRef<WebSocket | null>(null);
   const decoder = useRef<VideoDecoder | null>(null);
   const pending = useRef<PendingFrame | null>(null);
   const sentPoses = useRef(new Float32Array(RING * 7));
   const armed = useRef(START === 'now');
-  const headers = useRef(new Map<number, FrameHeader>());
   const tmp = useMemo(() => ({ p: new Vector3(), q: new Quaternion(), f: new Vector3() }), []);
   const texture = useMemo(() => {
     const t = new VideoFrameTexture();
@@ -109,6 +118,7 @@ function E2eScene({
         errors: [...(r.fatal ? [r.fatal] : []), ...r.errors.slice(0, 5)],
         wsOpen: r.wsOpen,
         codec: r.codec,
+        firstChunks: r.firstChunks,
         counts: {
           posesSent: r.poseId,
           received: r.received,
@@ -116,6 +126,9 @@ function E2eScene({
           uploaded: r.uploaded,
           replacedBeforeUpload: r.replaced,
           skippedBeforeKeyFrame: r.skippedBeforeKey,
+          decodeCalls: r.decodeCalls,
+          decoderResets: r.decoderResets,
+          firstErrorAtCall: r.firstErrorAtCall,
           bytes: r.bytes,
         },
         latency: latency.current.report(),
@@ -165,7 +178,17 @@ function E2eScene({
           }
           pending.current = { frame, poseId: id };
         },
-        error: (e) => r.errors.push(`${e.name}: ${e.message}`),
+        error: (e) => {
+          // A decoder that errors is closed for good. Record where it failed, drop it, and start
+          // again at the next key frame, so a one-off glitch does not end the run and a
+          // systematic failure shows up as an error on every key frame.
+          r.firstErrorAtCall ??= r.decodeCalls;
+          r.decoderResets += 1;
+          if (r.errors.length < 5) r.errors.push(`${e.name}: ${e.message}`);
+          if (decoder.current === d) decoder.current = null;
+          pending.current?.frame.close();
+          pending.current = null;
+        },
       });
       d.configure(config);
       decoder.current = d;
@@ -193,7 +216,6 @@ function E2eScene({
       r.received += 1;
       r.bytes += event.data.byteLength;
       latency.current.received(message.header, now);
-      headers.current.set(message.header.poseId, message.header);
       void (async () => {
         // a decoder can only start on a key frame; the stream may be joined mid-GOP
         if (!decoder.current) {
@@ -208,6 +230,14 @@ function E2eScene({
         }
         const d = decoder.current;
         if (!d || d.state !== 'configured') return;
+        r.decodeCalls += 1;
+        if (r.firstChunks.length < 6) {
+          r.firstChunks.push({
+            poseId: message.header.poseId,
+            key: message.header.key,
+            bytes: message.unit.byteLength,
+          });
+        }
         d.decode(
           new EncodedVideoChunk({
             type: message.header.key ? 'key' : 'delta',

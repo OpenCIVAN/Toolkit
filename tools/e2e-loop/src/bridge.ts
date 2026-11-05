@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
+import { FrameGate, isKeyFrame } from './gate.ts';
 import { LengthPrefixParser } from './framing.ts';
 import { attachWebSocketServer, type WsConnection } from './ws.ts';
 
@@ -29,6 +30,7 @@ export function startBridge(options: BridgeOptions) {
   if (!exe) throw new Error('no renderer command given (put it after --)');
   const stats: BridgeStats = { posesIn: 0, framesOut: 0, framesDropped: 0, bytesOut: 0 };
   let client: WsConnection | null = null;
+  const gate = new FrameGate(options.maxQueueBytes);
 
   const renderer = spawn(exe, args, { stdio: ['pipe', 'pipe', 'pipe'] });
   renderer.stderr.on('data', (d: Buffer) => process.stderr.write(`[renderer] ${d}`));
@@ -39,7 +41,8 @@ export function startBridge(options: BridgeOptions) {
   renderer.stdin.on('error', () => {});
   const parser = new LengthPrefixParser((message) => {
     if (!client) return;
-    if (client.queuedBytes > options.maxQueueBytes) {
+    // Never drop a frame on its own: the gate also holds back everything up to the next key frame.
+    if (!gate.admit(isKeyFrame(message), client.queuedBytes)) {
       stats.framesDropped += 1;
       return;
     }
@@ -56,6 +59,7 @@ export function startBridge(options: BridgeOptions) {
   attachWebSocketServer(server, (connection) => {
     client?.close();
     client = connection;
+    gate.reset();
     console.error('[bridge] headset connected');
     connection.onMessage = (data, isText) => {
       if (!isText) return;
