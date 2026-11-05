@@ -48,10 +48,27 @@ Needs `ffmpeg` on `PATH`. If it is missing the script says so and stops; install
 | `single NVENC encode : OK` and `Concurrent NVENC sessions that ran: N` | NVENC works through ffmpeg; N is the session limit. |
 | `single NVENC encode : FAILED ...` | ffmpeg runs but NVENC does not; the error text says why (driver, unsupported options). |
 
+## 4. GPU volume rendering: render + readback on a real volume (`volume_probe.py`)
+
+Needs a volume from probe 2.
+
+```powershell
+& "C:\Program Files\ParaView 6.2.0\bin\pvpython.exe" volume_probe.py
+```
+
+Renders the 256³ Marschner-Lobb volume with ray casting at 1920×1080 and 2048×2048 while the camera orbits, and reports the first frame (data upload and shader build), `Render()`, readback, and render + readback together, as p50 / p95. For the 512³ volume run `make_vti.py --sizes 256 512` first, then add `--file ..\..\..\bench\datasets\generated\marschner-lobb-512.vti`.
+
+| You see | Meaning |
+|---|---|
+| `volume mapper : gpu ray cast`, `software GL: False`, `VERDICT: GPU volume rendering works` | volume rendering runs on the GPU. The `render + readback` line is the budget number (TRD §5.1: render 20-30 ms plus readback). |
+| `cpu ray cast (software)` | the volume mapper fell back to the CPU; the numbers would be far too slow to mean anything. Paste it. |
+
+The scene is a plain colour and opacity ramp: this measures cost, not picture quality.
+
 ## Paste back
 
 The whole output of each probe, including the `PROBE_JSON` lines. Do not turn Smart App Control off to make a probe pass: a blocked result is useful information.
 
 ## What I could and could not check without the machine
 
-`make_vti.py` and the synthetic data were run against real VTK 9.7 on Linux: files read back identical and the axis order is right. `paraview_probe.py` ran against the same VTK under a software OpenGL renderer and correctly flagged it as software. `encode_probe.ps1` was **not run** (no PowerShell or NVENC here); its ffmpeg command lines were checked with the software encoder.
+`make_vti.py` and the synthetic data were run against real VTK 9.7 on Linux: files read back identical and the axis order is right. `paraview_probe.py` and `volume_probe.py` ran against the same VTK under a software OpenGL renderer and correctly flagged it as software. `encode_probe.ps1` was **not run** here (no PowerShell or NVENC); its ffmpeg command lines were checked with the software encoder. On the GPU machine, probes 1 and 2 have been run (see `docs/spikes/m0.4-paraview-nvenc.md`).
