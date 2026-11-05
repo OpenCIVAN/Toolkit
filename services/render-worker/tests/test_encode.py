@@ -42,6 +42,20 @@ def test_nvenc_command_asks_for_high_profile_aud_and_no_b_frames() -> None:
     assert cmd[-1] == "pipe:1"
 
 
+def test_extra_args_come_after_the_defaults_so_they_win() -> None:
+    cfg = EncoderConfig(64, 64, extra_args=("-zerolatency", "1"))
+    cmd = command(cfg, NvencEncoder(cfg).codec_args())
+    assert cmd.index("-zerolatency") > cmd.index("-tune")
+    assert cmd[cmd.index("-zerolatency") + 1] == "1"
+    assert cmd[-1] == "pipe:1"
+
+
+def test_missing_ffmpeg_gives_an_actionable_error() -> None:
+    enc = X264Encoder(EncoderConfig(64, 64, ffmpeg="definitely-not-an-ffmpeg-binary"))
+    with pytest.raises(FileNotFoundError, match="--ffmpeg"):
+        enc.start()
+
+
 def test_wrong_frame_size_is_rejected() -> None:
     enc = X264Encoder(EncoderConfig(64, 64))
     with pytest.raises(ValueError, match="expected"):

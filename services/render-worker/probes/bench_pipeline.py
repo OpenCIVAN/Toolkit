@@ -59,6 +59,18 @@ def main() -> int:
     parser.add_argument("--fps", type=int, default=72, help="frame rate written into the stream")
     parser.add_argument("--bitrate-kbps", type=int, default=20000)
     parser.add_argument("--ffmpeg", default="ffmpeg")
+    parser.add_argument(
+        "--pace-fps",
+        type=float,
+        default=0.0,
+        help="send frames at this rate instead of as fast as possible (0 = unpaced); measures "
+        "encoder latency without a queue building up",
+    )
+    parser.add_argument(
+        "--encoder-args",
+        default="",
+        help='extra ffmpeg encoder options, one quoted string, e.g. "-zerolatency 1"',
+    )
     parser.add_argument("--out", type=Path, default=Path("probe-out"))
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
@@ -105,6 +117,7 @@ def main() -> int:
         fps=args.fps,
         bitrate_kbps=args.bitrate_kbps,
         ffmpeg=args.ffmpeg,
+        extra_args=tuple(args.encoder_args.split()),
     )
     encoder = make_encoder(args.encoder, cfg)
     encoder.start()
@@ -117,8 +130,13 @@ def main() -> int:
     started = 0.0
     total = args.frames + WARMUP_FRAMES
     print(f"encoding {total} frames ({WARMUP_FRAMES} warm-up) with {encoder.name}...", flush=True)
+    interval = 1.0 / args.pace_fps if args.pace_fps > 0 else 0.0
+    deadline = time.perf_counter()
     for frame in range(total):
         camera.Azimuth(1.5)
+        if interval:
+            deadline += interval
+            time.sleep(max(0.0, deadline - time.perf_counter()))
         t0 = time.perf_counter()
         window.Render()
         t1 = time.perf_counter()
@@ -148,6 +166,8 @@ def main() -> int:
         "size": f"{width}x{height}",
         "encoder": encoder.name,
         "shading": args.shading,
+        "pace_fps": args.pace_fps,
+        "encoder_args": args.encoder_args,
         "step_voxels": args.step,
         "renderer": gpu_name,
         "software_renderer": any(m in gpu_name.lower() for m in SOFTWARE_MARKERS),
@@ -168,7 +188,8 @@ def main() -> int:
     for key in ("render_ms", "readback_ms", "flip_ms", "encoder_write_ms", "encoder_latency_ms"):
         print(f"{key:<18}: {result[key]}")
     print(f"frame_ms (loop)   : {result['frame_ms']}")
-    print(f"achieved          : {result['fps_achieved']} fps (unpaced)")
+    pace = f"paced at {args.pace_fps} fps" if interval else "unpaced"
+    print(f"achieved          : {result['fps_achieved']} fps ({pace})")
     print(
         f"stream            : {len(stream)} bytes, about {result['stream_kbps_at_target_fps']} kbps"
     )

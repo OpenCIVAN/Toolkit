@@ -11,12 +11,13 @@ Only the standard library is used, so this also runs inside ParaView's bundled P
 
 from __future__ import annotations
 
+import shutil
 import subprocess
 import threading
 import time
 from bisect import bisect_left
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from io import BufferedReader
 from typing import cast
 
@@ -32,6 +33,8 @@ class EncoderConfig:
     bitrate_kbps: int = 20000
     gop: int = 72  # one IDR per second at 72 fps
     ffmpeg: str = "ffmpeg"
+    # extra encoder options appended after the defaults (later options win), for experiments
+    extra_args: tuple[str, ...] = ()
 
 
 def aud_offsets(stream: bytes | bytearray) -> list[int]:
@@ -115,6 +118,7 @@ def command(cfg: EncoderConfig, codec_args: list[str]) -> list[str]:
         cfg.ffmpeg,
         *common_args(cfg),
         *codec_args,
+        *cfg.extra_args,
         "-flush_packets",
         "1",
         "-f",
@@ -146,8 +150,14 @@ class FfmpegEncoder:
         raise NotImplementedError
 
     def start(self) -> None:
+        exe = shutil.which(self.cfg.ffmpeg)
+        if exe is None:
+            raise FileNotFoundError(
+                f"ffmpeg not found: {self.cfg.ffmpeg!r} is not on this process's PATH. "
+                "Pass the full path (PowerShell: (Get-Command ffmpeg).Source) with --ffmpeg."
+            )
         self._proc = subprocess.Popen(
-            command(self.cfg, self.codec_args()),
+            command(replace(self.cfg, ffmpeg=exe), self.codec_args()),
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
