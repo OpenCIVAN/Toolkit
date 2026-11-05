@@ -68,6 +68,22 @@ const SPIKE_UNSUPPORTED = {
 const SPIKE_FIXTURE = (spike: string) =>
   FIXTURE(`Object.defineProperty(window.__civa, 'spike', { get: () => (${spike}) });`);
 
+/** Like the real pages: Enter VR sets stats.inXr only when `entersVr` (a stand-in for a session). */
+const VR_FIXTURE = (spike: unknown, entersVr: boolean) =>
+  FIXTURE(
+    `Object.defineProperty(window.__civa, 'spike', { get: () => (${JSON.stringify(spike)}) });` +
+      (entersVr
+        ? `document.getElementById('vr').addEventListener('click', () => { stats.inXr = true; });`
+        : ''),
+  );
+
+/** A page that renders but never updates window.__civa.stats: the bug the Quest run found. */
+const STATS_DEAD_FIXTURE = `<!doctype html><title>dead stats</title><button id="vr">Enter VR</button><script>
+  const stats = { frames: 0, fps: 0, frameMs: 0, maxFrameMs: 0, inXr: false };
+  Object.defineProperty(window, '__civa', { value: { stats, spike: ${JSON.stringify(SPIKE_OK)} } });
+  (function loop() { requestAnimationFrame(loop); })();
+</script>`;
+
 const CLOCK_WARNING =
   'THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.';
 const CDP_PORT = 9341;
@@ -86,6 +102,10 @@ beforeAll(async () => {
     else if (req.url?.startsWith('/spike-ok')) res.end(SPIKE_FIXTURE(JSON.stringify(SPIKE_OK)));
     else if (req.url?.startsWith('/spike-unsupported'))
       res.end(SPIKE_FIXTURE(JSON.stringify(SPIKE_UNSUPPORTED)));
+    else if (req.url === '/vr-ok') res.end(VR_FIXTURE(SPIKE_OK, true));
+    else if (req.url?.startsWith('/vr-ok?')) res.end(VR_FIXTURE(SPIKE_OK, true));
+    else if (req.url?.startsWith('/vr-noop')) res.end(VR_FIXTURE(SPIKE_OK, false));
+    else if (req.url?.startsWith('/stats-dead')) res.end(STATS_DEAD_FIXTURE);
     else if (req.url === '/click')
       res.end(
         `<!doctype html><title>click</title><button id="vr">Enter VR</button><script>document.getElementById('vr').addEventListener('click', (e) => { window.__click = { trusted: e.isTrusted, activation: navigator.userActivation.isActive }; });</script>`,
@@ -219,6 +239,7 @@ describe('webcodecs-spike scenario (fixture pages standing in for the spike page
     expect(report.checks.map((c) => c.name)).toEqual([
       'spike hook',
       'page rendering',
+      'stats live',
       'spike finished',
       'decoder support',
       'decoder errors',
@@ -245,5 +266,61 @@ describe('webcodecs-spike scenario (fixture pages standing in for the spike page
     const report = await check(deps([]), spikeOptions(), `${baseUrl}/`);
     expect(report.pass).toBe(false);
     expect(report.checks[0]).toMatchObject({ name: 'spike hook', pass: false });
+  });
+});
+
+describe('quest profile: entering VR (fixture pages standing in for a headset)', () => {
+  const questOptions = (scenario: string) => ({
+    ...options(),
+    scenario,
+    profile: 'quest' as const,
+    minFps: 30, // the headless fixture runs at about 60 fps, not 72
+  });
+
+  it('webcodecs-spike passes when Enter VR starts a session and appends start=xr', async (ctx) => {
+    if (!browser) return ctx.skip();
+    const report = await check(deps([]), questOptions('webcodecs-spike'), `${baseUrl}/vr-ok`);
+    expect(report.pass).toBe(true);
+    expect(report.checks.map((c) => c.name)).toEqual([
+      'spike hook',
+      'page rendering',
+      'stats live',
+      'enter VR',
+      'spike finished',
+      'decoder support',
+      'decoder errors',
+      'frames',
+      'decode-to-texture',
+    ]);
+    expect(report.inXr).toBe(true);
+    expect(report.data).toMatchObject({ counts: { decoded: 864 } });
+  });
+
+  it('hello-webxr still enters VR through the shared helper', async (ctx) => {
+    if (!browser) return ctx.skip();
+    const report = await check(deps([]), questOptions('hello-webxr'), `${baseUrl}/vr-ok`);
+    expect(report.pass).toBe(true);
+    expect(report.checks.find((c) => c.name === 'enter VR')).toMatchObject({ pass: true });
+  });
+
+  it('says clearly when the click worked but no session started', async (ctx) => {
+    if (!browser) return ctx.skip();
+    const report = await check(deps([]), questOptions('webcodecs-spike'), `${baseUrl}/vr-noop`);
+    expect(report.pass).toBe(false);
+    const enter = report.checks.find((c) => c.name === 'enter VR');
+    expect(enter).toMatchObject({ pass: false });
+    expect(enter?.detail).toContain(
+      'clicked Enter VR but window.__civa.stats.inXr did not become true',
+    );
+    expect(report.data).toBeNull();
+  });
+
+  it('catches a page that never updates window.__civa.stats before entering VR', async (ctx) => {
+    if (!browser) return ctx.skip();
+    const report = await check(deps([]), questOptions('webcodecs-spike'), `${baseUrl}/stats-dead`);
+    expect(report.pass).toBe(false);
+    const names = report.checks.map((c) => c.name);
+    expect(names).toEqual(['spike hook', 'page rendering', 'stats live']);
+    expect(report.checks[2]?.detail).toContain('does not update window.__civa.stats');
   });
 });

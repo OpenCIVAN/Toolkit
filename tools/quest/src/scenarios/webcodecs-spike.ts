@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
-import { clickEnterVr, readRendering } from '../cdp.ts';
+import { readRendering, readStats } from '../cdp.ts';
 import type { Check } from '../result.ts';
+import { enterVr } from './enter-vr.ts';
 import type { Scenario, ScenarioContext, ScenarioOutcome } from './types.ts';
 
 /** What `window.__civa.spike` publishes (apps/client/src/spikes/webcodecs/SpikeApp.tsx). */
@@ -70,23 +71,24 @@ export const webcodecsSpike: Scenario = {
     });
     if (!renderingOk) return { checks, fps: null, inXr: null };
 
+    // The harness reads window.__civa.stats (fps, inXr). A page that forgets to drive it would
+    // otherwise fail later with a misleading "enter VR" timeout, so check it first.
+    await page.waitForTimeout(2000);
+    const live = await readStats(page);
+    const statsLive = (live?.fps ?? 0) > 0;
+    checks.push({
+      name: 'stats live',
+      pass: statsLive,
+      detail: statsLive
+        ? `window.__civa.stats is updating (${Math.round(live?.fps ?? 0)} fps)`
+        : 'the page does not update window.__civa.stats (fps stays 0): mount the stats driver, or inXr can never become true',
+    });
+    if (!statsLive) return { checks, fps: null, inXr: null };
+
     if (profile.requireXr) {
-      try {
-        await clickEnterVr(page);
-        await page.waitForFunction(
-          () =>
-            (window as unknown as { __civa?: { stats?: { inXr?: boolean } } }).__civa?.stats
-              ?.inXr === true,
-          undefined,
-          { timeout: 10_000 },
-        );
-        checks.push({ name: 'enter VR', pass: true, detail: 'immersive session active' });
-      } catch (error) {
-        const reason =
-          error instanceof Error ? (error.message.split('\n')[0] ?? 'failed') : 'failed';
-        checks.push({ name: 'enter VR', pass: false, detail: reason });
-        return { checks, fps: null, inXr: false };
-      }
+      const entered = await enterVr(page);
+      checks.push(entered);
+      if (!entered.pass) return { checks, fps: null, inXr: false };
     }
 
     // 4 s per loop at 72 fps, plus generous slack for slow decode.
