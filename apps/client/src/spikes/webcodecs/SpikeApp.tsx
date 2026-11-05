@@ -4,6 +4,7 @@ import { XR, createXRStore } from '@react-three/xr';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { SRGBColorSpace, VideoFrameTexture } from 'three';
 import { exposeCiva } from '../../civa-global.js';
+import type { StatsTracker } from '../../stats.js';
 import { type ParsedClip, parseAnnexBClip } from './annexb.js';
 import { type RunnerResult, type SpikeRunner, createSpikeRunner } from './runner.js';
 import { createSyntheticDecoder } from './synthetic.js';
@@ -35,7 +36,13 @@ async function loadClip(): Promise<ParsedClip> {
   return parseAnnexBClip(new Uint8Array(await response.arrayBuffer()));
 }
 
-function SpikeScene({ onStatus }: { onStatus: (text: string) => void }) {
+function SpikeScene({
+  onStatus,
+  tracker,
+}: {
+  onStatus: (text: string) => void;
+  tracker: StatsTracker;
+}) {
   const gl = useThree((s) => s.gl);
   const texture = useMemo(() => {
     const t = new VideoFrameTexture();
@@ -55,6 +62,7 @@ function SpikeScene({ onStatus }: { onStatus: (text: string) => void }) {
         fps: FPS,
         loops: LOOPS,
         start: START,
+        inXr: gl.xr.isPresenting,
         codec: i.codec,
         supported: i.supported,
         frameSize: i.frameSize,
@@ -172,7 +180,12 @@ function SpikeScene({ onStatus }: { onStatus: (text: string) => void }) {
   }, [gl, texture, onStatus]);
 
   // The runner is driven by the render loop; no React state changes per frame (Dev Rules §4).
-  useFrame(() => runner.current?.tick());
+  useFrame((state) => {
+    // Feed window.__civa.stats like the hello page does; the harness reads inXr and fps from it.
+    tracker.tick(performance.now());
+    tracker.setInXr(state.gl.xr.isPresenting);
+    runner.current?.tick();
+  });
 
   return (
     // 1.6 m x 0.9 m (16:9), 1.2 m ahead at eye height. The material does not need lighting.
@@ -183,7 +196,7 @@ function SpikeScene({ onStatus }: { onStatus: (text: string) => void }) {
   );
 }
 
-export function SpikeApp() {
+export function SpikeApp({ tracker }: { tracker: StatsTracker }) {
   const [status, setStatus] = useState('loading…');
   return (
     <>
@@ -216,7 +229,7 @@ export function SpikeApp() {
       </pre>
       <Canvas camera={{ position: [0, 1.5, 0.8], rotation: [0, 0, 0], fov: 60 }}>
         <XR store={store}>
-          <SpikeScene onStatus={setStatus} />
+          <SpikeScene onStatus={setStatus} tracker={tracker} />
         </XR>
       </Canvas>
     </>
