@@ -238,13 +238,13 @@ Depth grid resolution is set by the warp mesh resolution (~128²–256²), not b
 | Decode + upload | async, off the XR frame critical path |
 | JS heap | ≤ 300 MB |
 
-### 5.4 Server (per session; reference GPU: NVIDIA GeForce RTX 3060, 12 GB, driver 610.60; NVENC session limit still to be measured, AQ-3)
+### 5.4 Server (per session; reference GPU: NVIDIA GeForce RTX 3060, 12 GB, driver 610.60; NVENC: at least 12 concurrent sessions, AQ-3)
 
 | Item | Target |
 |---|---|
 | Server frame rate per cluster | 30–45 fps |
 | Concurrent clusters | ≥ 4 at T1 |
-| NVENC sessions | ≤ driver limit (consumer GPUs are capped — AQ-3) |
+| NVENC sessions | ≤ driver limit (consumer GPUs are capped — AQ-3); measured on the RTX 3060: at least 12 concurrent |
 | Dataset load (512³ float VTI) | ≤ 10 s |
 | RenderSpec diff → new frame | ≤ 50 ms for parameter changes |
 

@@ -376,6 +376,6 @@ Everything above is additive: no component boundary changes.
 |---|---|---|
 | AQ-1 | Depth grid resolution and quantization good enough for T1 mesh warp on volumes (soft edges)? | P0 spike |
 | AQ-2 | T2 layer count k and client cost on Quest 2 WebGL2 | P0 spike, P4 |
-| AQ-3 | NVENC concurrent session limit on the workstation GPU (consumer cards are capped) → caps clusters per node | When GPU known (memory Q-002) |
+| AQ-3 | NVENC concurrent session limit on the workstation GPU (consumer cards are capped) → caps clusters per node | **Measured 2026-11-05:** at least 12 concurrent H.264 sessions on the RTX 3060 (driver 610.60), limit not reached; throughput with all sessions busy not measured (M0.4 benchmark) |
 | AQ-4 | Pose prediction horizon and model (constant velocity vs. learned) | P4 |
 | AQ-5 | `θ_tier` thresholds — set from pilot traces | P4 |
