@@ -31,6 +31,7 @@ bench/traces/
 bench/results/
 *.h264
 !**/fixtures/**/*.h264
+!apps/client/public/clips/*.h264
 
 # GPU runner lock during studies (Testing §11)
 bench-lock
