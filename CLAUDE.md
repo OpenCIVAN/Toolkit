@@ -14,7 +14,7 @@ CIVA Toolkit: a web-based, VR-first collaborative viewer for VTK data (VTI/VTU/V
 
 ## Project state
 
-P0. M0.1 (monorepo bootstrap) is done apart from a green CI run. M0.2 is closed: `apps/client` is a hello-WebXR spinning cube (R3F + @react-three/xr) exposing `window.__civa.stats`, and `deploy/` runs Caddy in Compose; it passed a Quest 2 device check over USB (`adb reverse` + localhost). The HTTPS part moved to the domain issue (Q-007, D-026); the GPU record (Q-002) is still open. M0.3 has its code part: `tools/quest` (adb + CDP harness, `hello-webxr` scenario), tested without a headset and not yet run on one. Other packages are skeletons; the worker pixi env has no ParaView until spike M0.4. Next: the M0.3 device run on the headset, then M0.4–M0.7 spikes. The backlog lives in `planning/backlog.yml`; the GitHub issues are in `opencivan/toolkit`.
+P0. M0.1 (monorepo bootstrap) is done apart from a green CI run. M0.2 is closed: `apps/client` is a hello-WebXR spinning cube (R3F + @react-three/xr) exposing `window.__civa.stats`, and `deploy/` runs Caddy in Compose; it passed a Quest 2 device check over USB (`adb reverse` + localhost). The HTTPS part moved to the domain issue (Q-007, D-026); the GPU record (Q-002) is still open. M0.3: `tools/quest` (adb + CDP harness, `hello-webxr` scenario) passed on a Quest 2 (about 120 fps, no failing console entries); the issue stays open until the work is merged with CI green. Open: whether `screencap` shows an immersive session, and `quest:record` (scrcpy). Other packages are skeletons; the worker pixi env has no ParaView until spike M0.4. Next: merge the PR with CI green (#112), then the M0.4–M0.7 spikes. The backlog lives in `planning/backlog.yml`; the GitHub issues are in `opencivan/toolkit`.
 
 ## Commands
 

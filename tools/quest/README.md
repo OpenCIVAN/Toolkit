@@ -60,7 +60,16 @@ Unit tests use a fake `adb` and a PNG built in the test. The integration test dr
 
 ## What is not verified yet
 
-Nothing here has run on a real headset. The first device run should confirm: that `connectOverCDP` attaches to Quest Browser through the forwarded socket, that the Enter VR click starts a session, whether `screencap` shows an immersive session (Build Plan §5 asks M0.3 to find out), and that the scrcpy flags in `quest:record` match your scrcpy version. Record the result on the M0.3 issue.
+**Verified on a Quest 2 (2026-11-05, Quest Browser 154):** `connectOverCDP` attaches through the forwarded socket, the CDP Enter VR click starts a session, the keep-awake override keeps the page rendering, and fps and console capture work. `hello-webxr` passed at about 120 fps.
+
+**Still open:**
+- Whether `screencap` shows an immersive session (Build Plan §5 asks M0.3 to find out). The one capture so far was 95 % black, which is plausible for a small cube on a black background, but nobody has looked at the image. Open the PNG from `quest-out/` and note whether the cube is visible.
+- That the scrcpy flags in `quest:record` match your scrcpy version.
+- Which of the keep-awake, the CDP click and the "page rendering" check was needed on its own; `--no-wake` lets you test the first.
+
+## Known console warnings
+
+`KNOWN_CONSOLE` in `src/result.ts` allowlists four upstream warnings seen on a Quest 2 (D-024, D-027). They stay visible under `console.known` and never fail a check, even with `--strict`.
 
 ## Windows with Smart App Control
 

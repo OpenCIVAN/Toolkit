@@ -15,8 +15,17 @@ export interface ConsoleEntry {
 /**
  * Warnings we know about and have decided not to fix. Each needs a reason in docs/00_MEMORY.md.
  * - THREE.Clock: R3F 9.8.2 constructs it; three >= r184 deprecates it (D-024).
+ * - dom-overlay: @react-three/xr asks for the optional `dom-overlay` feature, which immersive-vr
+ *   sessions do not support. Harmless; seen on a Quest 2 (D-027).
+ * - Can't change size: R3F resizes the renderer while a session is presenting; three ignores it.
+ * - zustand `create`: @react-three/xr calls the deprecated zustand entry point (D-027).
  */
-export const KNOWN_CONSOLE: readonly RegExp[] = [/THREE\.Clock: This module has been deprecated/];
+export const KNOWN_CONSOLE: readonly RegExp[] = [
+  /THREE\.Clock: This module has been deprecated/,
+  /Feature 'dom-overlay' is not supported for mode: immersive-vr/,
+  /THREE\.WebGLRenderer: Can't change size while VR device is presenting/,
+  /\[DEPRECATED\] Use `createWithEqualityFn` instead of `create`/,
+];
 
 export interface ClassifiedConsole {
   /** Errors that fail the check (plus warnings in strict mode). */
