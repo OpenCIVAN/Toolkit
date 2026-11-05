@@ -13,13 +13,13 @@ from __future__ import annotations
 
 import shutil
 import subprocess
+import sys
 import threading
 import time
 from bisect import bisect_left
 from collections.abc import Callable
 from dataclasses import dataclass, replace
-from io import BufferedReader
-from typing import cast
+from typing import BinaryIO, cast
 
 # 00 00 01 09 is the start of an access unit delimiter NAL unit (nal_unit_type 9)
 _AUD = b"\x00\x00\x01\x09"
@@ -147,6 +147,9 @@ class FfmpegEncoder:
         self._chunk_at: list[float] = []  # ... and when it arrived
         # called from the reader thread with every chunk of encoder output, if set
         self.on_bytes: Callable[[bytes], None] | None = None
+        # called from the reader thread when the pipe has been quiet for idle_s (see pump_stream)
+        self.on_idle: Callable[[], None] | None = None
+        self.idle_s = 0.0015
         self._proc: subprocess.Popen[bytes] | None = None
         self._reader: threading.Thread | None = None
 
@@ -165,15 +168,18 @@ class FfmpegEncoder:
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
+            bufsize=0,
         )
         self._reader = threading.Thread(target=self._read, daemon=True)
         self._reader.start()
 
     def _read(self) -> None:
         assert self._proc is not None and self._proc.stdout is not None
-        stdout = cast(BufferedReader, self._proc.stdout)
-        # read1 returns as soon as any bytes are available, so arrival times are not batched
-        while chunk := stdout.read1(1 << 20):
+        # bufsize=0 (set in start) makes this a raw pipe: read(n) returns what is there, so
+        # arrival times are not batched and the pipe can be checked for waiting bytes
+        stdout = cast(BinaryIO, self._proc.stdout)
+
+        def on_chunk(chunk: bytes) -> None:
             now = time.perf_counter()
             if self.keep_output:
                 self.output += chunk
@@ -181,6 +187,16 @@ class FfmpegEncoder:
                 self._chunk_at.append(now)
             if self.on_bytes is not None:
                 self.on_bytes(chunk)
+
+        pump_stream(
+            stdout.read,
+            pipe_available(stdout) if self.on_idle is not None else None,
+            time.perf_counter,
+            time.sleep,
+            self.idle_s,
+            on_chunk,
+            self.on_idle or (lambda: None),
+        )
 
     def write(self, frame: bytes | memoryview) -> None:
         """One RGBA frame, top row first, exactly width * height * 4 bytes."""
@@ -236,41 +252,127 @@ class X264Encoder(FfmpegEncoder):
 
 
 class AccessUnitSplitter:
-    """Cuts a live Annex B stream into access units without waiting a whole frame for the next one.
+    """Cuts a live Annex B stream into access units.
 
-    A unit normally ends where the next access unit delimiter begins, but that delimiter only
-    arrives when the NEXT frame is encoded, which would add a frame interval of latency. So a unit
-    is also emitted when no bytes have arrived for `idle_s`: the encoder writes a packet in one go,
-    so a pause that long means the packet is complete. If a packet were ever cut by a stall longer
-    than `idle_s`, the decoder reports the broken unit and the run says so.
+    A unit ends where the next access unit delimiter begins, but that delimiter only arrives with
+    the NEXT frame, which would add a frame interval of latency. So `drain()` also returns the
+    buffered bytes as one unit; the caller calls it only when the encoder's pipe is provably empty
+    (see `pump_stream`), which means the packet is complete.
     """
 
-    def __init__(self, idle_s: float = 0.0015) -> None:
-        self.idle_s = idle_s
+    def __init__(self) -> None:
         self._buffer = bytearray()
-        self._last_byte_at = 0.0
-        self._lock = threading.Lock()  # feed() and poll() run on different threads
 
-    def feed(self, chunk: bytes, now: float) -> list[bytes]:
-        """Adds bytes; returns the units this completed (delimiter-terminated ones)."""
-        with self._lock:
-            self._buffer += chunk
-            self._last_byte_at = now
-            units: list[bytes] = []
-            offsets = [o for o in aud_offsets(self._buffer) if o > 0]
-            if offsets:
-                start = 0
-                for offset in offsets:
-                    units.append(bytes(self._buffer[start:offset]))
-                    start = offset
-                del self._buffer[:start]
-            return units
+    def feed(self, chunk: bytes) -> list[bytes]:
+        """Adds bytes; returns the units completed by the next delimiter."""
+        self._buffer += chunk
+        units: list[bytes] = []
+        offsets = [o for o in aud_offsets(self._buffer) if o > 0]
+        if offsets:
+            start = 0
+            for offset in offsets:
+                units.append(bytes(self._buffer[start:offset]))
+                start = offset
+            del self._buffer[:start]
+        return units
 
-    def poll(self, now: float) -> list[bytes]:
-        """Returns the buffered unit once the stream has been quiet for `idle_s`."""
-        with self._lock:
-            if self._buffer and now - self._last_byte_at >= self.idle_s:
-                unit = bytes(self._buffer)
-                self._buffer.clear()
-                return [unit]
+    def drain(self) -> list[bytes]:
+        """The buffered bytes as one unit (empty list if there are none)."""
+        if not self._buffer:
             return []
+        unit = bytes(self._buffer)
+        self._buffer.clear()
+        return [unit]
+
+
+# A pipe check that itself took longer than this was probably descheduled in the middle (for
+# example while ParaView held Python's GIL), so its answer may be stale.
+_STALE_CHECK_S = 0.0005
+
+
+def pump_stream(
+    read: Callable[[int], bytes],
+    available: Callable[[], int] | None,
+    clock: Callable[[], float],
+    sleep: Callable[[float], None],
+    idle_s: float,
+    on_chunk: Callable[[bytes], None],
+    on_idle: Callable[[], None],
+) -> None:
+    """Reads a pipe to its end, reporting each chunk and every moment the pipe has gone quiet.
+
+    `on_idle` fires when `available()` has said "nothing waiting" continuously for `idle_s` of
+    real time AND the checks themselves were not stalled. A thread that is starved of the GIL
+    cannot be mistaken for a quiet pipe: after any stall it looks at the pipe BEFORE it looks at
+    the clock. With `available=None` (no way to peek at the pipe) `on_idle` never fires and the
+    caller falls back to waiting for the next delimiter.
+    """
+    while True:
+        chunk = read(1 << 20)
+        if not chunk:
+            return
+        on_chunk(chunk)
+        if available is None:
+            continue
+        last_data = clock()
+        while True:
+            before = clock()
+            waiting = available()
+            after = clock()
+            if waiting > 0:
+                chunk = read(waiting)
+                if not chunk:
+                    on_idle()
+                    return
+                on_chunk(chunk)
+                last_data = clock()
+                continue
+            if after - before > _STALE_CHECK_S:
+                continue  # the check stalled: ask again before trusting "empty"
+            if after - last_data >= idle_s:
+                on_idle()
+                break
+            sleep(0.0002)
+
+
+def pipe_available(stream: BinaryIO) -> Callable[[], int] | None:
+    """A function returning how many bytes can be read from `stream` right now, or None."""
+    try:
+        fd = stream.fileno()
+        if sys.platform == "win32":
+            import ctypes
+            import msvcrt
+            from ctypes import wintypes
+
+            kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+            peek = kernel32.PeekNamedPipe
+            peek.argtypes = [
+                wintypes.HANDLE,
+                wintypes.LPVOID,
+                wintypes.DWORD,
+                wintypes.LPVOID,
+                ctypes.POINTER(wintypes.DWORD),
+                wintypes.LPVOID,
+            ]
+            peek.restype = wintypes.BOOL
+            handle = msvcrt.get_osfhandle(fd)
+
+            def available_windows() -> int:
+                count = wintypes.DWORD(0)
+                ok = peek(handle, None, 0, None, ctypes.byref(count), None)
+                return int(count.value) if ok else 0
+
+            return available_windows
+
+        import array
+        import fcntl
+        import termios
+
+        def available_posix() -> int:
+            buffer = array.array("i", [0])
+            fcntl.ioctl(fd, termios.FIONREAD, buffer, True)
+            return int(buffer[0])
+
+        return available_posix
+    except (ImportError, OSError, AttributeError, ValueError):
+        return None

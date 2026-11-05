@@ -5,7 +5,7 @@ import time
 
 import pytest
 
-from render_worker.encode import AccessUnitSplitter, EncoderConfig, X264Encoder
+from render_worker.encode import AccessUnitSplitter, EncoderConfig, X264Encoder, pump_stream
 from render_worker.loop import (
     HEADER,
     LoopServer,
@@ -34,17 +34,15 @@ needs_x264 = pytest.mark.skipif(
 
 def test_splitter_emits_a_unit_when_the_next_delimiter_arrives() -> None:
     splitter = AccessUnitSplitter()
-    assert splitter.feed(AUD + IDR + b"aa", 0.0) == []
-    units = splitter.feed(AUD + P_SLICE + b"bb", 0.001)
-    assert units == [AUD + IDR + b"aa"]
+    assert splitter.feed(AUD + IDR + b"aa") == []
+    assert splitter.feed(AUD + P_SLICE + b"bb") == [AUD + IDR + b"aa"]
 
 
-def test_splitter_emits_a_complete_unit_after_a_quiet_period_without_waiting_for_the_next() -> None:
-    splitter = AccessUnitSplitter(idle_s=0.0015)
-    splitter.feed(AUD + IDR + b"aa", 1.0)
-    assert splitter.poll(1.0005) == []  # still arriving
-    assert splitter.poll(1.002) == [AUD + IDR + b"aa"]
-    assert splitter.poll(1.01) == []  # nothing left
+def test_splitter_drain_returns_the_buffered_unit_once() -> None:
+    splitter = AccessUnitSplitter()
+    splitter.feed(AUD + IDR + b"aa")
+    assert splitter.drain() == [AUD + IDR + b"aa"]
+    assert splitter.drain() == []
 
 
 def test_splitter_handles_a_delimiter_cut_across_chunks() -> None:
@@ -52,30 +50,89 @@ def test_splitter_handles_a_delimiter_cut_across_chunks() -> None:
     stream = AUD + IDR + b"aa" + AUD + P_SLICE + b"bb"
     units: list[bytes] = []
     for i in range(0, len(stream), 4):
-        units += splitter.feed(stream[i : i + 4], i * 1e-4)
-    units += splitter.poll(10.0)
+        units += splitter.feed(stream[i : i + 4])
+    units += splitter.drain()
     assert units == [AUD + IDR + b"aa", AUD + P_SLICE + b"bb"]
 
 
-def test_splitter_is_safe_to_feed_and_poll_from_two_threads() -> None:
-    import threading
+class FakePipe:
+    """A scripted pipe on a fake clock: (time, bytes) arrivals, readable once their time is up."""
 
-    splitter = AccessUnitSplitter(idle_s=0.0)
-    units: list[bytes] = []
-    stop = threading.Event()
+    def __init__(self, arrivals: list[tuple[float, bytes]]) -> None:
+        self.arrivals = list(arrivals)
+        self.now = 0.0
+        self.events: list[tuple[str, object]] = []
+        self.stall_next_check_for = 0.0
 
-    def poller() -> None:
-        while not stop.is_set():
-            units.extend(splitter.poll(time.perf_counter()))
+    def clock(self) -> float:
+        return self.now
 
-    thread = threading.Thread(target=poller)
-    thread.start()
-    for _ in range(2000):
-        units.extend(splitter.feed(AUD + P_SLICE + b"x" * 50, time.perf_counter()))
-    stop.set()
-    thread.join()
-    units.extend(splitter.poll(time.perf_counter() + 1))
-    assert b"".join(units).count(AUD) == 2000  # nothing lost, nothing crashed
+    def sleep(self, seconds: float) -> None:
+        self.now += seconds
+
+    def available(self) -> int:
+        if self.stall_next_check_for:  # the thread was descheduled inside the check
+            self.now += self.stall_next_check_for
+            self.stall_next_check_for = 0.0
+        return sum(len(b) for t, b in self.arrivals if t <= self.now)
+
+    def read(self, n: int) -> bytes:
+        if not self.arrivals:
+            return b""
+        if self.arrivals[0][0] > self.now:  # blocking read: wait for the next arrival
+            self.now = self.arrivals[0][0]
+        out = b""
+        while self.arrivals and self.arrivals[0][0] <= self.now and len(out) < n:
+            out += self.arrivals.pop(0)[1]
+        return out[:n]
+
+
+def run_pump(pipe: FakePipe, idle_s: float = 0.0015) -> list[tuple[str, object]]:
+    events = pipe.events
+    pump_stream(
+        pipe.read,
+        pipe.available,
+        pipe.clock,
+        pipe.sleep,
+        idle_s,
+        lambda c: events.append(("chunk", c)),
+        lambda: events.append(("idle", pipe.now)),
+    )
+    return events
+
+
+def test_pump_reports_idle_only_after_the_pipe_has_been_quiet() -> None:
+    events = run_pump(FakePipe([(0.0, b"aaaa"), (0.0002, b"bbbb"), (0.050, b"cccc")]))
+    kinds = [k for k, _ in events]
+    # the first two chunks arrive back to back: no idle between them; idle comes before the third
+    assert kinds[:4] == ["chunk", "chunk", "idle", "chunk"]
+    assert events[2][1] == pytest.approx(0.0002 + 0.0015, abs=0.0005)
+
+
+def test_pump_does_not_mistake_a_stalled_thread_for_a_quiet_pipe() -> None:
+    # A frame arrives in two pieces 5 ms apart while the reading thread is descheduled for 30 ms
+    # (ParaView holding the GIL). The second piece is in the pipe when the thread resumes, so it
+    # must be read before any idle is reported: one unit, not two.
+    pipe = FakePipe([(0.0, b"first"), (0.005, b"second")])
+    pipe.stall_next_check_for = 0.030
+    events = run_pump(pipe)
+    assert [k for k, _ in events] == ["chunk", "chunk", "idle"]
+    assert b"".join(c for k, c in events if k == "chunk") == b"firstsecond"  # type: ignore[misc]
+
+
+def test_pump_without_a_way_to_peek_never_reports_idle() -> None:
+    events: list[str] = []
+    pipe = FakePipe([(0.0, b"x"), (0.01, b"y")])
+    pump_stream(
+        pipe.read,
+        None,
+        pipe.clock,
+        pipe.sleep,
+        0.0015,
+        lambda c: events.append("c"),
+        lambda: events.append("i"),
+    )
+    assert events == ["c", "c"]
 
 
 def test_has_idr() -> None:

@@ -154,8 +154,6 @@ class LoopServer:
         self._inflight: deque[_InFlight] = deque()
         self._splitter = AccessUnitSplitter()
         self._lock = threading.Lock()
-        self._stop = threading.Event()
-        self._flusher: threading.Thread | None = None
 
     def _on_units(self, units: list[bytes], now: float) -> None:
         for unit in units:
@@ -172,21 +170,17 @@ class LoopServer:
             self.frames_sent += 1
 
     def on_encoder_bytes(self, chunk: bytes) -> None:
-        now = time.perf_counter()
-        self._on_units(self._splitter.feed(chunk, now), now)
+        self._on_units(self._splitter.feed(chunk), time.perf_counter())
 
-    def _flush_loop(self) -> None:
-        while not self._stop.is_set():
-            time.sleep(0.0005)
-            now = time.perf_counter()
-            self._on_units(self._splitter.poll(now), now)
+    def on_encoder_idle(self) -> None:
+        """The encoder's pipe is empty: whatever is buffered is a complete frame."""
+        self._on_units(self._splitter.drain(), time.perf_counter())
 
     def start(self) -> None:
         self.encoder.on_bytes = self.on_encoder_bytes
+        self.encoder.on_idle = self.on_encoder_idle
         self.encoder.keep_output = False  # a live stream is not kept in memory
         self.encoder.start()
-        self._flusher = threading.Thread(target=self._flush_loop, daemon=True)
-        self._flusher.start()
 
     def render_one(self, timeout: float | None = 0.5) -> bool:
         """Renders and encodes the newest pose if there is one. Returns True if a frame was sent."""
@@ -202,9 +196,6 @@ class LoopServer:
         return True
 
     def stop(self) -> None:
-        self._stop.set()
-        if self._flusher is not None:
-            self._flusher.join(timeout=1)
         self.encoder.close()
 
 
