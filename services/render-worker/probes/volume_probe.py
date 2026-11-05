@@ -87,8 +87,13 @@ def opengl_renderer(window: vtk.vtkRenderWindow) -> str:
 
 def build_volume(
     reader: vtk.vtkXMLImageDataReader, step: float | None, shading: bool
-) -> tuple[vtk.vtkVolume, vtk.vtkSmartVolumeMapper, tuple[float, float]]:
-    """`step`: ray sampling distance in voxels (None = VTK's default). `shading`: lighting."""
+) -> tuple[vtk.vtkVolume, vtk.vtkAbstractVolumeMapper, tuple[float, float]]:
+    """`step`: ray sampling distance in voxels (None = VTK's default). `shading`: lighting.
+
+    With `step=None` this is ParaView's default volume mapper (vtkSmartVolumeMapper). That mapper
+    ignores SetSampleDistance on its GPU path (measured: no change in render time at steps 1, 2
+    and 4), so a numeric step uses vtkGPUVolumeRayCastMapper directly, where it does take effect.
+    """
     low, high = reader.GetOutput().GetScalarRange()
     colour = vtk.vtkColorTransferFunction()
     colour.AddRGBPoint(low, 0.1, 0.2, 0.8)
@@ -104,13 +109,15 @@ def build_volume(
     prop.SetScalarOpacity(opacity)
     prop.SetInterpolationTypeToLinear()
     prop.SetShade(1 if shading else 0)
-    mapper = vtk.vtkSmartVolumeMapper()
-    mapper.SetInputConnection(reader.GetOutputPort())
-    mapper.SetRequestedRenderModeToGPU()
-    if step is not None:
-        spacing = min(reader.GetOutput().GetSpacing())
+    if step is None:
+        mapper = vtk.vtkSmartVolumeMapper()
+        mapper.SetRequestedRenderModeToGPU()
+    else:
+        mapper = vtk.vtkGPUVolumeRayCastMapper()
         mapper.SetAutoAdjustSampleDistances(0)
-        mapper.SetSampleDistance(step * spacing)
+        mapper.SetLockSampleDistanceToInputSpacing(0)
+        mapper.SetSampleDistance(step * min(reader.GetOutput().GetSpacing()))
+    mapper.SetInputConnection(reader.GetOutputPort())
     volume = vtk.vtkVolume()
     volume.SetMapper(mapper)
     volume.SetProperty(prop)
@@ -152,7 +159,8 @@ def measure(
     window.Render()  # uploads the volume to the GPU and builds the shaders
     grab()  # waits until the GPU has finished that first frame
     first_frame_ms = (time.perf_counter() - t0) * 1000
-    mode = int(mapper.GetLastUsedRenderMode())
+    # vtkGPUVolumeRayCastMapper is GPU-only; the smart mapper reports which path it used
+    mode = int(mapper.GetLastUsedRenderMode()) if mapper.IsA("vtkSmartVolumeMapper") else 2
     renderer_name = opengl_renderer(window)
     step_label = "default" if step is None else f"{step:g}"
     png = (
@@ -182,6 +190,7 @@ def measure(
     rgba = pixels.reshape(height, width, 4)
     return {
         "size": f"{width}x{height}",
+        "mapper": mapper.GetClassName(),
         "step_voxels": step,
         "shading": shading,
         "renderer": renderer_name,
@@ -253,7 +262,8 @@ def main() -> int:
         results.append(r)
         print(f"=== {r['size']}  step {label}  shading {mode} ===")
         print(f"OpenGL renderer : {r['renderer']}")
-        print(f"volume mapper   : {r['volume_mode']}   software GL: {r['software_renderer']}")
+        print(f"volume mapper   : {r['mapper']} ({r['volume_mode']})")
+        print(f"software GL     : {r['software_renderer']}")
         print(f"first frame ms  : {r['first_frame_ms']}  (data upload + shader build)")
         print(f"Render()  ms    : {r['render_ms']}")
         print(f"readback  ms    : {r['readback_ms']}")

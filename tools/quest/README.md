@@ -48,6 +48,10 @@ pnpm quest:check http://localhost:5173 --scenario hello-webxr   # in another
 |---|---|
 | `hello-webxr` | page loads; `window.__civa` appears; page is visible and receiving animation frames; (quest profile) Enter VR makes `inXr` true; average fps ≥ 72 (quest) or ≥ 30 (desktop), compared after rounding |
 | `webcodecs-spike` | M0.5 spike page (`/spike-webcodecs.html`): publishes `window.__civa.spike`; quest profile enters VR first and adds `start=xr` so timing happens inside the session; checks decoder support, all frames decoded, no decoder errors; **reports** decode and decode-to-texture times (not gated) in the report's `data`. See `docs/spikes/m0.5-webcodecs.md` |
+| `warp-spike` | M0.6 spike page (`/spike-warp.html`): same page contract as above; **reports** frame time and GPU time per draw (timer queries when the browser has them) for `grid=128`/`256` and `mode=quad`. See `docs/spikes/m0.6-mesh-warp.md` |
+| `e2e-loop` | M0.7 spike page (`/spike-e2e.html`): needs the bridge and renderer running and `adb reverse tcp:8787 tcp:8787`; fails if no frames arrive; **reports** content latency and its stages. See `docs/spikes/m0.7-e2e-loop.md` |
+
+The three spike scenarios share `src/scenarios/spike-page.ts` (open the page, check the hook and `__civa.stats`, enter VR, wait for `done`).
 
 Scenarios live in `src/scenarios/`. Collaboration scenarios (`join-and-see`, `shared-edit`, …) arrive in P2 (`tests/collab/scenarios/`).
 

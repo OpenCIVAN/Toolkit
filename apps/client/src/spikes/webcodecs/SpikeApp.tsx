@@ -14,13 +14,21 @@ const FPS = 72;
 const store = createXRStore({ emulate: false, offerSession: false });
 
 const params = new URLSearchParams(window.location.search);
-const CLIP = params.get('clip') === '1080p' ? '1080p' : '720p';
+// 'nvenc' is a real NVENC stream from the M0.4 benchmark (1920x1080, 72 fps, High profile), copied
+// to public/clips/clip-nvenc.h264 by hand; it is not committed.
+const clipParam = params.get('clip');
+const CLIP: 'nvenc' | '1080p' | '720p' =
+  clipParam === 'nvenc' ? 'nvenc' : clipParam === '1080p' ? '1080p' : '720p';
 const SOURCE = params.get('source') === 'synthetic' ? 'synthetic' : 'h264';
 // start=xr waits for the VR session, so the numbers are measured while presenting in the headset.
 const START = params.get('start') === 'xr' ? 'xr' : 'now';
 // The 4 s clip is repeated this many times for more samples (3 loops = 864 frames, 12 s).
 const LOOPS = Math.min(20, Math.max(1, Math.floor(Number(params.get('loops') ?? 3)) || 1));
-const SIZES = { '720p': { width: 1280, height: 720 }, '1080p': { width: 1920, height: 1080 } };
+const SIZES = {
+  '720p': { width: 1280, height: 720 },
+  '1080p': { width: 1920, height: 1080 },
+  nvenc: { width: 1920, height: 1080 },
+};
 
 interface SpikeInfo {
   codec: string | null;
@@ -34,6 +42,23 @@ async function loadClip(): Promise<ParsedClip> {
   const response = await fetch(`${import.meta.env.BASE_URL}clips/clip-${CLIP}.h264`);
   if (!response.ok) throw new Error(`clip-${CLIP}.h264: HTTP ${response.status}`);
   return parseAnnexBClip(new Uint8Array(await response.arrayBuffer()));
+}
+
+interface FrameRateSession {
+  readonly frameRate?: number;
+  readonly supportedFrameRates?: ArrayLike<number>;
+}
+
+/** The headset's display rate while a session is running (not recorded in the first run). */
+function displayInfo(session: XRSession | null): {
+  frameRate: number | null;
+  supportedFrameRates: number[];
+} {
+  const s = session as unknown as FrameRateSession | null;
+  return {
+    frameRate: s?.frameRate ?? null,
+    supportedFrameRates: s?.supportedFrameRates ? Array.from(s.supportedFrameRates) : [],
+  };
 }
 
 function SpikeScene({
@@ -70,6 +95,8 @@ function SpikeScene({
         errors: [...(i.fatal ? [i.fatal] : []), ...(r?.errors ?? [])],
         counts: r?.counts ?? null,
         stats: r?.stats ?? null,
+        slowest: r?.slowest ?? [],
+        display: displayInfo(gl.xr.getSession()),
       };
     });
 

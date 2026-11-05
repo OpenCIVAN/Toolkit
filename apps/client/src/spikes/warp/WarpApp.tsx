@@ -1,0 +1,231 @@
+// SPDX-License-Identifier: BSD-3-Clause
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { XR, createXRStore } from '@react-three/xr';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  DataTexture,
+  FloatType,
+  LinearFilter,
+  NearestFilter,
+  RGBAFormat,
+  RedFormat,
+  ShaderMaterial,
+  type Vector3Tuple,
+} from 'three';
+import { exposeCiva } from '../../civa-global.js';
+import type { StatsTracker } from '../../stats.js';
+import { summarize } from '../webcodecs/metrics.js';
+import { GpuTimer } from './gpuTimer.js';
+import { warpFragmentShader, warpVertexShader } from './warpShader.js';
+import { renderSourceFrame, SOURCE_POS, TAN_HALF } from './warpMath.js';
+
+const store = createXRStore({ emulate: false, offerSession: false });
+
+const params = new URLSearchParams(window.location.search);
+const GRID = params.get('grid') === '256' ? 256 : 128;
+// quad = the same colour texture on a plain quad: what the scene costs without the warp.
+const MODE: 'warp' | 'quad' = params.get('mode') === 'quad' ? 'quad' : 'warp';
+const SECONDS = Math.min(120, Math.max(2, Number(params.get('seconds') ?? 10) || 10));
+const WARMUP_MS = 2000;
+const START = params.get('start') === 'xr' ? 'xr' : 'now';
+const SOURCE_SIZE = params.get('size') === '512' ? 512 : 1024;
+const CULL_RATIO = 0.05;
+
+interface FrameRateSession {
+  readonly frameRate?: number;
+  readonly supportedFrameRates?: ArrayLike<number>;
+}
+
+interface Measurement {
+  buildMs: number | null;
+  startedAt: number | null;
+  lastFrameAt: number | null;
+  frameMs: number[];
+  draws: number;
+  frames: number;
+  /** True between the end of the warm-up and the end of the measurement window. */
+  measuring: boolean;
+  done: boolean;
+  fatal: string | null;
+}
+
+function WarpScene({
+  tracker,
+  onStatus,
+}: {
+  tracker: StatsTracker;
+  onStatus: (text: string) => void;
+}) {
+  const gl = useThree((s) => s.gl);
+  const m = useRef<Measurement>({
+    buildMs: null,
+    startedAt: null,
+    lastFrameAt: null,
+    frameMs: [],
+    draws: 0,
+    frames: 0,
+    measuring: false,
+    done: false,
+    fatal: null,
+  });
+  const timer = useMemo(() => new GpuTimer(gl.getContext() as WebGL2RenderingContext), [gl]);
+  const armed = useRef(START === 'now');
+
+  const textures = useMemo(() => {
+    const t0 = performance.now();
+    const frame = renderSourceFrame(SOURCE_SIZE);
+    const depth = new DataTexture(frame.depth, frame.size, frame.size, RedFormat, FloatType);
+    depth.minFilter = NearestFilter;
+    depth.magFilter = NearestFilter;
+    depth.needsUpdate = true;
+    const colour = new DataTexture(frame.rgba, frame.size, frame.size, RGBAFormat);
+    colour.minFilter = LinearFilter;
+    colour.magFilter = LinearFilter;
+    colour.needsUpdate = true;
+    m.current.buildMs = Math.round(performance.now() - t0);
+    return { depth, colour };
+  }, []);
+
+  const material = useMemo(
+    () =>
+      new ShaderMaterial({
+        vertexShader: warpVertexShader,
+        fragmentShader: warpFragmentShader,
+        uniforms: {
+          uDepth: { value: textures.depth },
+          uColour: { value: textures.colour },
+          uSrcPos: { value: SOURCE_POS as Vector3Tuple },
+          uTanHalf: { value: TAN_HALF },
+          uGridStep: { value: 1 / GRID },
+          uCullRatio: { value: CULL_RATIO },
+        },
+      }),
+    [textures],
+  );
+
+  useEffect(() => {
+    exposeCiva('spike', () => {
+      const run = m.current;
+      const session = gl.xr.getSession() as unknown as FrameRateSession | null;
+      return {
+        spike: 'warp',
+        grid: GRID,
+        mode: MODE,
+        sourceSize: SOURCE_SIZE,
+        seconds: SECONDS,
+        start: START,
+        inXr: gl.xr.isPresenting,
+        buildMs: run.buildMs,
+        done: run.done || run.fatal !== null,
+        errors: run.fatal ? [run.fatal] : [],
+        frames: run.frames,
+        drawsPerFrame: run.frames > 0 ? Math.round((run.draws / run.frames) * 100) / 100 : null,
+        frameMs: summarize(run.frameMs),
+        gpuTimerSupported: timer.supported,
+        gpuDrawMs: timer.summary(),
+        gpuTimerDisjoint: timer.disjointCount,
+        display: {
+          frameRate: session?.frameRate ?? null,
+          supportedFrameRates: session?.supportedFrameRates
+            ? Array.from(session.supportedFrameRates)
+            : [],
+        },
+      };
+    });
+    onStatus(
+      `${MODE} grid ${GRID}² (${(GRID + 1) ** 2} vertices), source ${SOURCE_SIZE}², ` +
+        `${SECONDS} s${START === 'xr' ? ', waiting for the VR session' : ''}`,
+    );
+    const onStart = () => {
+      armed.current = true;
+      onStatus(`${MODE} grid ${GRID}², measuring in VR`);
+    };
+    gl.xr.addEventListener('sessionstart', onStart);
+    return () => gl.xr.removeEventListener('sessionstart', onStart);
+  }, [gl, timer, onStatus]);
+
+  useFrame((state) => {
+    const now = performance.now();
+    tracker.tick(now);
+    tracker.setInXr(state.gl.xr.isPresenting);
+    timer.poll();
+    const run = m.current;
+    if (run.done || !armed.current) return;
+    run.startedAt ??= now;
+    if (now - run.startedAt < WARMUP_MS) {
+      run.lastFrameAt = now;
+      return;
+    }
+    if (run.lastFrameAt !== null) run.frameMs.push(now - run.lastFrameAt);
+    run.lastFrameAt = now;
+    run.frames += 1;
+    run.measuring = true;
+    // On a desktop there is no head to move: sway the camera so the warp has parallax to show.
+    if (!state.gl.xr.isPresenting) state.camera.position.x = Math.sin(now / 700) * 0.12;
+    if (now - run.startedAt >= WARMUP_MS + SECONDS * 1000) {
+      run.done = true;
+      run.measuring = false;
+      onStatus('done');
+    }
+  });
+
+  const onBeforeRender = () => {
+    if (!m.current.measuring) return;
+    m.current.draws += 1;
+    timer.begin();
+  };
+  const onAfterRender = () => timer.end();
+
+  return MODE === 'warp' ? (
+    <mesh frustumCulled={false} onBeforeRender={onBeforeRender} onAfterRender={onAfterRender}>
+      <planeGeometry args={[1, 1, GRID, GRID]} />
+      <primitive object={material} attach="material" />
+    </mesh>
+  ) : (
+    <mesh position={[0, 1.6, -1.5]} onBeforeRender={onBeforeRender} onAfterRender={onAfterRender}>
+      <planeGeometry args={[1.7, 1.7]} />
+      <meshBasicMaterial map={textures.colour} toneMapped={false} />
+    </mesh>
+  );
+}
+
+export function WarpApp({ tracker }: { tracker: StatsTracker }) {
+  const [status, setStatus] = useState('building the recorded frame…');
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => void store.enterVR()}
+        style={{
+          position: 'absolute',
+          zIndex: 1,
+          top: 16,
+          left: 16,
+          padding: '12px 20px',
+          font: '600 18px system-ui, sans-serif',
+        }}
+      >
+        Enter VR
+      </button>
+      <pre
+        style={{
+          position: 'absolute',
+          zIndex: 1,
+          top: 16,
+          left: 160,
+          margin: 0,
+          color: '#fff',
+          font: '14px ui-monospace, monospace',
+        }}
+      >
+        {status}
+      </pre>
+      {/* rotation set so the camera looks down -z, not at the origin (R3F default lookAt) */}
+      <Canvas camera={{ position: [0, 1.6, 0], rotation: [0, 0, 0], fov: 60 }}>
+        <XR store={store}>
+          <WarpScene onStatus={setStatus} tracker={tracker} />
+        </XR>
+      </Canvas>
+    </>
+  );
+}

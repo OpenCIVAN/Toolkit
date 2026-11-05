@@ -24,3 +24,9 @@ strict = true
 testpaths = ["tests"]
 pythonpath = ["."]
 addopts = "-ra"
+
+[[tool.mypy.overrides]]
+# VTK ships no type information and is only present under ParaView's pvpython (and in some dev
+# environments), so it is treated as untyped wherever it is imported.
+module = ["vtk", "vtk.*"]
+ignore_missing_imports = true

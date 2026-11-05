@@ -65,13 +65,24 @@ Renders the 256³ Marschner-Lobb volume with ray casting at 1920×1080 and 2048�
 
 The scene is a plain colour and opacity ramp: this measures cost, not picture quality.
 
-**Tuning sweep** (what could bring a size into budget): `--steps` is the ray sampling distance in voxels (`default` = VTK's own; larger is coarser and faster), `--shading` turns lighting on and off. Each combination is a separate case and prints as soon as it is measured:
+**Tuning sweep** (what could bring a size into budget): `--steps` is the ray sampling distance in voxels (larger is coarser and faster). `default` uses ParaView's own volume mapper (`vtkSmartVolumeMapper`), which ignores the sampling distance on its GPU path; a numeric step therefore switches to `vtkGPUVolumeRayCastMapper`, where it takes effect. The mapper used is printed per case, `--shading` turns lighting on and off. Each combination is a separate case and prints as soon as it is measured:
 
 ```powershell
 & "C:\Program Files\ParaView 6.2.0\bin\pvpython.exe" volume_probe.py --sizes 2048x2048 --steps default 1 2 4 --shading on off --frames 50
 ```
 
 That is 8 cases of about 5 to 10 seconds each. Pictures are saved per case in `probe-out\` (`volume-<size>-step<step>-<shaded|flat>.png`), so you can see what a coarser or unlit setting costs in quality.
+
+## Probe 5: the whole pipeline (`bench_pipeline.py`)
+
+Render, readback, flip and encode, frame by frame, with ffmpeg as the encoder (D-030). Needs ffmpeg on `PATH` and the `.vti` files from `make_vti.py`. Writes the stream to `probe-out\bench-<size>-<frame>-<encoder>.h264`, which you can play and check with `ffprobe`.
+
+```powershell
+& "C:\Program Files\ParaView 6.2.0\bin\pvpython.exe" bench_pipeline.py --encoder nvenc --frames 360
+& "C:\Program Files\ParaView 6.2.0\bin\pvpython.exe" bench_pipeline.py --encoder nvenc --file ..\..\..\bench\datasets\generated\marschner-lobb-512.vti
+```
+
+It reports `render_ms`, `readback_ms`, `flip_ms` (making the picture top-row-first), `encoder_write_ms`, `encoder_latency_ms` (frame written until its encoded bytes came back: pipe, RGBA to YUV conversion and the encode) and `frame_ms` (the loop), plus the achieved frame rate unpaced and the stream's bit rate. `--shading on|off` (default off, the cheaper setting from the sweep), `--step` (ray step), `--size`, `--bitrate-kbps` and `--fps` are options. `--encoder x264` runs the software fallback; its numbers are never NVENC numbers.
 
 ## Paste back
 

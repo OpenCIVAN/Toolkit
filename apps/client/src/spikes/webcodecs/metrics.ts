@@ -74,6 +74,29 @@ function span(
   return summarize(values);
 }
 
+/** One slow frame, for telling warm-up (first frames, key frames) from recurring stalls. */
+export interface SlowFrame {
+  readonly index: number;
+  readonly key: boolean;
+  readonly decodeMs: number | null;
+  readonly decodeToTextureMs: number;
+}
+
+/** The `count` frames with the longest submit → fence time, slowest first. */
+export function slowestFrames(records: readonly FrameRecord[], count: number): SlowFrame[] {
+  const rows: SlowFrame[] = [];
+  for (const r of records) {
+    if (r.gpuDoneMs === null) continue;
+    rows.push({
+      index: r.index,
+      key: r.key,
+      decodeMs: r.outputMs === null ? null : Math.round((r.outputMs - r.submitMs) * 100) / 100,
+      decodeToTextureMs: Math.round((r.gpuDoneMs - r.submitMs) * 100) / 100,
+    });
+  }
+  return rows.sort((a, b) => b.decodeToTextureMs - a.decodeToTextureMs).slice(0, count);
+}
+
 export function summarizeFrames(records: readonly FrameRecord[]): FrameStats {
   return {
     decodeMs: span(
