@@ -65,14 +65,30 @@ def parse_size(text: str) -> tuple[int, int]:
     return int(match.group(1)), int(match.group(2))
 
 
+def parse_step(text: str) -> float | None:
+    """A ray sampling distance in voxels, or 'default' for VTK's own choice."""
+    if text == "default":
+        return None
+    try:
+        value = float(text)
+    except ValueError:
+        raise argparse.ArgumentTypeError(
+            f"step must be a number or 'default', got {text!r}"
+        ) from None
+    if value <= 0:
+        raise argparse.ArgumentTypeError("step must be positive")
+    return value
+
+
 def opengl_renderer(window: vtk.vtkRenderWindow) -> str:
     match = re.search(r"OpenGL renderer string:\s*(.+)", window.ReportCapabilities())
     return match.group(1).strip() if match else "unknown"
 
 
 def build_volume(
-    reader: vtk.vtkXMLImageDataReader,
+    reader: vtk.vtkXMLImageDataReader, step: float | None, shading: bool
 ) -> tuple[vtk.vtkVolume, vtk.vtkSmartVolumeMapper, tuple[float, float]]:
+    """`step`: ray sampling distance in voxels (None = VTK's default). `shading`: lighting."""
     low, high = reader.GetOutput().GetScalarRange()
     colour = vtk.vtkColorTransferFunction()
     colour.AddRGBPoint(low, 0.1, 0.2, 0.8)
@@ -87,10 +103,14 @@ def build_volume(
     prop.SetColor(colour)
     prop.SetScalarOpacity(opacity)
     prop.SetInterpolationTypeToLinear()
-    prop.ShadeOn()
+    prop.SetShade(1 if shading else 0)
     mapper = vtk.vtkSmartVolumeMapper()
     mapper.SetInputConnection(reader.GetOutputPort())
     mapper.SetRequestedRenderModeToGPU()
+    if step is not None:
+        spacing = min(reader.GetOutput().GetSpacing())
+        mapper.SetAutoAdjustSampleDistances(0)
+        mapper.SetSampleDistance(step * spacing)
     volume = vtk.vtkVolume()
     volume.SetMapper(mapper)
     volume.SetProperty(prop)
@@ -98,9 +118,15 @@ def build_volume(
 
 
 def measure(
-    reader: vtk.vtkXMLImageDataReader, width: int, height: int, frames: int, out_dir: Path
+    reader: vtk.vtkXMLImageDataReader,
+    width: int,
+    height: int,
+    frames: int,
+    out_dir: Path,
+    step: float | None,
+    shading: bool,
 ) -> dict[str, object]:
-    volume, mapper, _ = build_volume(reader)
+    volume, mapper, _ = build_volume(reader, step, shading)
     renderer = vtk.vtkRenderer()
     renderer.SetBackground(0.05, 0.06, 0.09)
     renderer.SetBackgroundAlpha(1.0)
@@ -128,7 +154,10 @@ def measure(
     first_frame_ms = (time.perf_counter() - t0) * 1000
     mode = int(mapper.GetLastUsedRenderMode())
     renderer_name = opengl_renderer(window)
-    png = out_dir / f"volume-{width}x{height}.png"
+    step_label = "default" if step is None else f"{step:g}"
+    png = (
+        out_dir / f"volume-{width}x{height}-step{step_label}-{'shaded' if shading else 'flat'}.png"
+    )
     writer = vtk.vtkPNGWriter()
     writer.SetFileName(str(png))
     writer.SetInputData(grabber.GetOutput())
@@ -153,6 +182,8 @@ def measure(
     rgba = pixels.reshape(height, width, 4)
     return {
         "size": f"{width}x{height}",
+        "step_voxels": step,
+        "shading": shading,
         "renderer": renderer_name,
         "software_renderer": any(m in renderer_name.lower() for m in SOFTWARE_MARKERS),
         "volume_mode": RENDER_MODES.get(mode, str(mode)),
@@ -170,7 +201,21 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--file", type=Path, default=DEFAULT_FILE, help="a .vti from make_vti.py")
     parser.add_argument("--sizes", type=parse_size, nargs="+", default=[(1920, 1080), (2048, 2048)])
-    parser.add_argument("--frames", type=int, default=100, help="timed frames per size")
+    parser.add_argument("--frames", type=int, default=100, help="timed frames per case")
+    parser.add_argument(
+        "--steps",
+        type=parse_step,
+        nargs="+",
+        default=[None],
+        help="ray sampling distance in voxels: numbers, or 'default' for VTK's own (try 1 2 4)",
+    )
+    parser.add_argument(
+        "--shading",
+        choices=("on", "off"),
+        nargs="+",
+        default=["on"],
+        help="lighting on the volume; 'on off' measures both",
+    )
     parser.add_argument("--out", type=Path, default=Path("probe-out"))
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
@@ -187,18 +232,33 @@ def main() -> int:
     load_s = time.perf_counter() - t0
     dims = reader.GetOutput().GetDimensions()
     print(f"vtk {vtk.vtkVersion.GetVTKVersion()}, numpy {np.__version__}")
-    print(f"volume : {args.file.name} {dims}, loaded in {load_s:.2f} s")
+    print(f"volume : {args.file.name} {dims}, loaded in {load_s:.2f} s", flush=True)
 
-    results = [measure(reader, w, h, args.frames, args.out) for w, h in args.sizes]
-    for r in results:
-        print(f"\n=== {r['size']} ===")
+    cases = [
+        (w, h, step, shade == "on")
+        for w, h in args.sizes
+        for step in args.steps
+        for shade in args.shading
+    ]
+    results = []
+    for w, h, step, shading in cases:
+        label = "default" if step is None else f"{step:g}"
+        mode = "on" if shading else "off"
+        print(
+            f"\nrendering {w}x{h}, step {label}, shading {mode} "
+            f"({WARMUP_FRAMES} warm-up + {args.frames} timed frames)...",
+            flush=True,
+        )
+        r = measure(reader, w, h, args.frames, args.out, step, shading)
+        results.append(r)
+        print(f"=== {r['size']}  step {label}  shading {mode} ===")
         print(f"OpenGL renderer : {r['renderer']}")
         print(f"volume mapper   : {r['volume_mode']}   software GL: {r['software_renderer']}")
         print(f"first frame ms  : {r['first_frame_ms']}  (data upload + shader build)")
         print(f"Render()  ms    : {r['render_ms']}")
         print(f"readback  ms    : {r['readback_ms']}")
         print(f"render + readback ms : {r['render_plus_readback_ms']}")
-        print(f"picture         : {r['png']}   blank: {r['blank_image']}")
+        print(f"picture         : {r['png']}   blank: {r['blank_image']}", flush=True)
 
     print(
         "\nPROBE_JSON "

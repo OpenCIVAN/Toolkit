@@ -65,6 +65,14 @@ Renders the 256³ Marschner-Lobb volume with ray casting at 1920×1080 and 2048�
 
 The scene is a plain colour and opacity ramp: this measures cost, not picture quality.
 
+**Tuning sweep** (what could bring a size into budget): `--steps` is the ray sampling distance in voxels (`default` = VTK's own; larger is coarser and faster), `--shading` turns lighting on and off. Each combination is a separate case and prints as soon as it is measured:
+
+```powershell
+& "C:\Program Files\ParaView 6.2.0\bin\pvpython.exe" volume_probe.py --sizes 2048x2048 --steps default 1 2 4 --shading on off --frames 50
+```
+
+That is 8 cases of about 5 to 10 seconds each. Pictures are saved per case in `probe-out\` (`volume-<size>-step<step>-<shaded|flat>.png`), so you can see what a coarser or unlit setting costs in quality.
+
 ## Paste back
 
 The whole output of each probe, including the `PROBE_JSON` lines. Do not turn Smart App Control off to make a probe pass: a blocked result is useful information.
