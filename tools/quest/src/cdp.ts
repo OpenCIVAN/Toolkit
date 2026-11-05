@@ -34,7 +34,7 @@ export async function connectPage(endpoint: string): Promise<Connection> {
   if (!page) {
     await browser.close();
     throw new Error(
-      `Connected to ${endpoint} but it has no open page. Open a tab first (quest:open <url>).`,
+      `Connected to ${endpoint} but it has no open page. Open a tab first: quest:open <http(s) url>, or open one in the headset.`,
     );
   }
   return { browser, page };

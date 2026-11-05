@@ -62,12 +62,14 @@ async function connectWithRetry(
 /**
  * Prepares adb (forward the DevTools socket, reverse a localhost dev-server port, make sure a tab
  * exists) and attaches over CDP.
- * @param openUrl page to open first so Quest Browser has a tab; `about:blank` when only attaching.
+ * @param openUrl page to open first so Quest Browser has a tab. Use a real http(s) URL: Chromium-based
+ *   browsers ignore `about:` links sent from outside, so `about:blank` opens no tab and attaching then
+ *   fails with "no open page". Omit it to attach to a tab that is already open.
  */
 export async function startSession(
   deps: SessionDeps,
   options: SessionOptions,
-  openUrl: string,
+  openUrl?: string,
   reverseFor?: string,
 ): Promise<Session> {
   let device: string | null = null;
@@ -83,8 +85,10 @@ export async function startSession(
     await deps.adb.forward(DEFAULT_CDP_PORT);
     const port = reverseFor ? localPort(reverseFor) : null;
     if (port !== null) await deps.adb.reverse(port);
-    await deps.adb.openUrl(openUrl);
-    await deps.sleep(1500);
+    if (openUrl !== undefined) {
+      await deps.adb.openUrl(openUrl);
+      await deps.sleep(1500);
+    }
   }
   const release = async () => {
     if (wakeHeld) {

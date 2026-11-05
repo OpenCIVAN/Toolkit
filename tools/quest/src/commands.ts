@@ -43,7 +43,7 @@ export async function open(deps: CommandDeps, url: string): Promise<void> {
 }
 
 export async function enterVr(deps: CommandDeps, options: CommandOptions): Promise<void> {
-  const session = await startSession(deps, options, 'about:blank');
+  const session = await startSession(deps, options);
   const { connection } = session;
   try {
     await clickEnterVr(connection.page);
@@ -55,7 +55,7 @@ export async function enterVr(deps: CommandDeps, options: CommandOptions): Promi
 }
 
 export async function metrics(deps: CommandDeps, options: CommandOptions): Promise<void> {
-  const session = await startSession(deps, options, 'about:blank');
+  const session = await startSession(deps, options);
   const { connection, device } = session;
   try {
     deps.print(
@@ -134,12 +134,13 @@ export async function check(
   const base = PROFILES[options.profile];
   const profile = options.minFps === undefined ? base : { ...base, minFps: options.minFps };
 
-  const session = await startSession(deps, options, 'about:blank', url);
+  const session = await startSession(deps, options, url, url);
   const { connection, device } = session;
   const consoleLog = collectConsole(connection.page);
   const checks: Check[] = [];
   let fps: number | null = null;
   let inXr: boolean | null = null;
+  let data: unknown = null;
   try {
     const outcome = await scenario.run({
       page: connection.page,
@@ -150,6 +151,7 @@ export async function check(
     checks.push(...outcome.checks);
     fps = outcome.fps;
     inXr = outcome.inXr;
+    data = outcome.data ?? null;
   } catch (error) {
     checks.push({
       name: 'scenario',
@@ -181,6 +183,7 @@ export async function check(
     device,
     fps,
     inXr,
+    data,
     checks,
     console: classified,
     screenshot,

@@ -38,22 +38,37 @@ describe('startSession', () => {
     const session = await startSession(
       deps,
       { noAdb: false },
-      'about:blank',
+      'http://localhost:5173/x',
       'http://localhost:5173/x',
     );
     expect(calls).toEqual([
       'wake on',
       'forward 9222',
       'reverse 5173',
-      'open about:blank',
+      'open http://localhost:5173/x',
       'connect',
     ]);
     expect(session.device).toBe('Quest_2');
   });
 
+  it('opens the given URL so the browser has a tab, and nothing when no URL is given', async () => {
+    const withUrl = setup();
+    await startSession(
+      withUrl.deps,
+      { noAdb: false },
+      'http://localhost:5173/',
+      'http://localhost:5173/',
+    );
+    expect(withUrl.calls).toContain('open http://localhost:5173/');
+
+    const without = setup();
+    await startSession(without.deps, { noAdb: false });
+    expect(without.calls.some((c) => c.startsWith('open '))).toBe(false);
+  });
+
   it('releases keep-awake after closing the browser', async () => {
     const { calls, deps } = setup();
-    const session = await startSession(deps, { noAdb: false }, 'about:blank');
+    const session = await startSession(deps, { noAdb: false });
     await session.close();
     expect(calls.slice(-2)).toEqual(['browser close', 'wake off']);
     await session.close();
@@ -62,7 +77,7 @@ describe('startSession', () => {
 
   it('does not touch the wake state with keepAwake: false', async () => {
     const { calls, deps } = setup();
-    const session = await startSession(deps, { noAdb: false, keepAwake: false }, 'about:blank');
+    const session = await startSession(deps, { noAdb: false, keepAwake: false });
     await session.close();
     expect(calls).not.toContain('wake on');
     expect(calls).not.toContain('wake off');
@@ -70,15 +85,13 @@ describe('startSession', () => {
 
   it('releases keep-awake when attaching fails', async () => {
     const { calls, deps } = setup({ connectFails: true });
-    await expect(startSession(deps, { noAdb: false }, 'about:blank')).rejects.toThrow(
-      /Could not attach/,
-    );
+    await expect(startSession(deps, { noAdb: false })).rejects.toThrow(/Could not attach/);
     expect(calls.at(-1)).toBe('wake off');
   });
 
   it('skips adb entirely with noAdb', async () => {
     const { calls, deps } = setup();
-    await startSession(deps, { noAdb: true }, 'about:blank');
+    await startSession(deps, { noAdb: true });
     expect(calls).toEqual(['connect']);
   });
 });

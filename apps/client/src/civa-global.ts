@@ -25,3 +25,13 @@ export function installCivaGlobal(target: Window = window): StatsTracker {
   });
   return tracker;
 }
+
+/**
+ * Publishes extra read-only test state on `window.__civa` (for example a spike's results), so the
+ * Quest harness can read it. `installCivaGlobal()` must have run first.
+ */
+export function exposeCiva(name: string, getter: () => unknown, target: Window = window): void {
+  const civa = target.__civa;
+  if (!civa) throw new Error('installCivaGlobal() must run before exposeCiva()');
+  Object.defineProperty(civa, name, { configurable: true, enumerable: true, get: getter });
+}

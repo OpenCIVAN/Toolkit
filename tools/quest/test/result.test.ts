@@ -22,6 +22,18 @@ describe('classifyConsole', () => {
     expect(c.known).toEqual([clock]);
   });
 
+  it('treats the warnings captured on a Quest 2 as known, even in strict mode', () => {
+    const quest = [
+      "Feature 'dom-overlay' is not supported for mode: immersive-vr",
+      "THREE.WebGLRenderer: Can't change size while VR device is presenting.",
+      "[DEPRECATED] Use `createWithEqualityFn` instead of `create` or use `useStoreWithEqualityFn` instead of `useStore`. They can be imported from 'zustand/traditional'.",
+    ].map((text) => ({ type: 'warning', text }));
+    const c = classifyConsole(quest, true);
+    expect(c.failing).toHaveLength(0);
+    expect(c.warnings).toHaveLength(0);
+    expect(c.known).toHaveLength(3);
+  });
+
   it('only fails on other warnings in strict mode', () => {
     const warning = { type: 'warning', text: 'GPU stall due to ReadPixels' };
     expect(classifyConsole([warning]).failing).toHaveLength(0);

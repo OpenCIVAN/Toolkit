@@ -14,7 +14,7 @@ CIVA Toolkit: a web-based, VR-first collaborative viewer for VTK data (VTI/VTU/V
 
 ## Project state
 
-P0. M0.1 (monorepo bootstrap) is done apart from a green CI run. M0.2 is closed: `apps/client` is a hello-WebXR spinning cube (R3F + @react-three/xr) exposing `window.__civa.stats`, and `deploy/` runs Caddy in Compose; it passed a Quest 2 device check over USB (`adb reverse` + localhost). The HTTPS part moved to the domain issue (Q-007, D-026); the GPU record (Q-002) is still open. M0.3 has its code part: `tools/quest` (adb + CDP harness, `hello-webxr` scenario), tested without a headset and not yet run on one. Other packages are skeletons; the worker pixi env has no ParaView until spike M0.4. Next: the M0.3 device run on the headset, then M0.4–M0.7 spikes. The backlog lives in `planning/backlog.yml`; the GitHub issues are in `opencivan/toolkit`.
+P0. M0.1 (monorepo bootstrap) is done apart from a green CI run. M0.2 is closed: `apps/client` is a hello-WebXR spinning cube (R3F + @react-three/xr) exposing `window.__civa.stats`, and `deploy/` runs Caddy in Compose; it passed a Quest 2 device check over USB (`adb reverse` + localhost). The HTTPS part moved to the domain issue (Q-007, D-026); the GPU record (Q-002) is still open. M0.3 is closed: `tools/quest` (adb + CDP harness, `hello-webxr` scenario) passed on a Quest 2 (about 120 fps, no failing console entries). Still open, tracked in #117: whether `screencap` shows an immersive session, and `quest:record` (scrcpy). Other packages are skeletons; the worker pixi env has no ParaView until spike M0.4. M0.5 (WebCodecs → WebGL texture spike) is built and verified without a headset; its Quest 2 numbers are pending (`docs/spikes/m0.5-webcodecs.md`). Next: merge the PR with CI green (#112), run the M0.5 spike on the Quest, then M0.6; M0.4 waits on Q-008 and Q-002. The backlog lives in `planning/backlog.yml`; the GitHub issues are in `opencivan/toolkit`.
 
 ## Commands
 
@@ -57,6 +57,8 @@ Quest harness (`tools/quest`, details in its README; needs `adb` and a headset):
 ```bash
 pnpm quest:devices
 pnpm quest:check http://localhost:5173 --scenario hello-webxr   # JSON report, exit 1 on failure
+pnpm quest:check "http://localhost:5173/spike-webcodecs.html?clip=1080p" --scenario webcodecs-spike   # M0.5 numbers (headset worn)
+scripts/make-clips.sh                                           # regenerate the M0.5 test clips (needs ffmpeg)
 pnpm vitest run tools/quest                                     # harness tests (no headset needed)
 ```
 
