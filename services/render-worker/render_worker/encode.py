@@ -81,6 +81,10 @@ def nvenc_args(cfg: EncoderConfig) -> list[str]:
         "high",
         "-bf",
         "0",
+        # ffmpeg's NVENC wrapper otherwise holds output back by about three frames (measured:
+        # 39 ms per frame at 72 fps, 12 ms with this)
+        "-delay",
+        "0",
         "-g",
         str(cfg.gop),
         "-b:v",

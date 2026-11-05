@@ -39,6 +39,7 @@ def test_nvenc_command_asks_for_high_profile_aud_and_no_b_frames() -> None:
     assert "-aud 1" in joined
     assert "-profile:v high" in joined
     assert "-bf 0" in joined
+    assert "-delay 0" in joined  # without it ffmpeg holds NVENC output back about three frames
     assert cmd[-1] == "pipe:1"
 
 
