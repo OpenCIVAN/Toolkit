@@ -11,16 +11,33 @@ Python; synthetic mode runs with any Python that has numpy and a local ffmpeg.
 from __future__ import annotations
 
 import argparse
+import os
 import struct
 import sys
 import threading
 from pathlib import Path
+from typing import BinaryIO
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from render_worker.encode import EncoderConfig, FfmpegEncoder, NvencEncoder, X264Encoder
 from render_worker.loop import FrameSource, LoopServer, PoseMailbox, read_poses
 from render_worker.synthetic_source import SyntheticFrameSource
+
+
+def binary_stdio() -> tuple[BinaryIO, BinaryIO]:
+    """stdin and stdout as raw binary streams.
+
+    pvpython replaces `sys.stdout` with a VTK capture object that has no `.buffer`, and on Windows
+    the C-level descriptors default to text mode, which would turn every 0x0A byte of a frame into
+    0x0D 0x0A. So the descriptors are switched to binary and opened directly.
+    """
+    if sys.platform == "win32":
+        import msvcrt
+
+        msvcrt.setmode(0, os.O_BINARY)
+        msvcrt.setmode(1, os.O_BINARY)
+    return os.fdopen(0, "rb", closefd=False), os.fdopen(1, "wb", closefd=False)
 
 
 def main() -> int:
@@ -51,7 +68,7 @@ def main() -> int:
     )
     encoder: FfmpegEncoder = NvencEncoder(cfg) if args.encoder == "nvenc" else X264Encoder(cfg)
     mailbox = PoseMailbox()
-    out = sys.stdout.buffer
+    stdin, out = binary_stdio()
     out_lock = threading.Lock()
 
     def emit(message: bytes) -> None:
@@ -61,7 +78,7 @@ def main() -> int:
 
     server = LoopServer(source, encoder, mailbox, emit)
     server.start()
-    threading.Thread(target=read_poses, args=(sys.stdin.buffer, mailbox), daemon=True).start()
+    threading.Thread(target=read_poses, args=(stdin, mailbox), daemon=True).start()
     print(
         f"ready {args.source} {args.width}x{args.height} {encoder.name}",
         file=sys.stderr,
