@@ -38,6 +38,36 @@ const FIXTURE = (extra: string) => `<!doctype html><title>fixture</title>
   ${extra}
 </script>`;
 
+const SPIKE_OK = {
+  source: 'h264',
+  clip: '720p',
+  codec: 'avc1.4D402A',
+  supported: true,
+  done: true,
+  errors: [],
+  loops: 3,
+  counts: { submitted: 864, decoded: 864, uploaded: 860, dropped: 4 },
+  stats: {
+    decodeMs: { p50: 4, p95: 6, max: 9 },
+    uploadCpuMs: { p50: 1, p95: 2, max: 3 },
+    decodeToTextureMs: { p50: 12, p95: 19, max: 25 },
+  },
+};
+const SPIKE_UNSUPPORTED = {
+  source: 'h264',
+  clip: '720p',
+  codec: 'avc1.4D402A',
+  supported: false,
+  done: true,
+  errors: ['VideoDecoder does not support avc1.4D402A (720p)'],
+  loops: 3,
+  counts: null,
+  stats: null,
+};
+/** Page that publishes a fixed spike result, to pin the contract the scenario reads. */
+const SPIKE_FIXTURE = (spike: string) =>
+  FIXTURE(`Object.defineProperty(window.__civa, 'spike', { get: () => (${spike}) });`);
+
 const CLOCK_WARNING =
   'THREE.Clock: This module has been deprecated. Please use THREE.Timer instead.';
 const CDP_PORT = 9341;
@@ -53,6 +83,9 @@ beforeAll(async () => {
     if (req.url === '/broken') res.end(FIXTURE('console.error("boom from fixture");'));
     else if (req.url === '/known')
       res.end(FIXTURE(`console.warn(${JSON.stringify(CLOCK_WARNING)});`));
+    else if (req.url?.startsWith('/spike-ok')) res.end(SPIKE_FIXTURE(JSON.stringify(SPIKE_OK)));
+    else if (req.url?.startsWith('/spike-unsupported'))
+      res.end(SPIKE_FIXTURE(JSON.stringify(SPIKE_UNSUPPORTED)));
     else if (req.url === '/click')
       res.end(
         `<!doctype html><title>click</title><button id="vr">Enter VR</button><script>document.getElementById('vr').addEventListener('click', (e) => { window.__click = { trusted: e.isTrusted, activation: navigator.userActivation.isActive }; });</script>`,
@@ -173,5 +206,44 @@ describe('CDP primitives (headless Chromium stand-in)', () => {
     const { page, browser: attached } = await pageAt('/');
     expect(await readRendering(page)).toEqual({ visible: true, ticking: true });
     await attached.close();
+  });
+});
+
+describe('webcodecs-spike scenario (fixture pages standing in for the spike page)', () => {
+  const spikeOptions = () => ({ ...options(), scenario: 'webcodecs-spike' });
+
+  it('passes and returns the measurements as report data', async (ctx) => {
+    if (!browser) return ctx.skip();
+    const report = await check(deps([]), spikeOptions(), `${baseUrl}/spike-ok`);
+    expect(report.pass).toBe(true);
+    expect(report.checks.map((c) => c.name)).toEqual([
+      'spike hook',
+      'page rendering',
+      'spike finished',
+      'decoder support',
+      'decoder errors',
+      'frames',
+      'decode-to-texture',
+    ]);
+    expect(report.checks.find((c) => c.name === 'decode-to-texture')?.detail).toContain(
+      'p50 12 / p95 19 / max 25',
+    );
+    expect(report.data).toMatchObject({ source: 'h264', counts: { decoded: 864 } });
+  });
+
+  it('fails clearly when the decoder does not support the codec', async (ctx) => {
+    if (!browser) return ctx.skip();
+    const report = await check(deps([]), spikeOptions(), `${baseUrl}/spike-unsupported`);
+    expect(report.pass).toBe(false);
+    const support = report.checks.find((c) => c.name === 'decoder support');
+    expect(support).toMatchObject({ pass: false });
+    expect(support?.detail).toContain('does not support avc1.4D402A');
+  });
+
+  it('fails when the page does not publish a spike hook', async (ctx) => {
+    if (!browser) return ctx.skip();
+    const report = await check(deps([]), spikeOptions(), `${baseUrl}/`);
+    expect(report.pass).toBe(false);
+    expect(report.checks[0]).toMatchObject({ name: 'spike hook', pass: false });
   });
 });

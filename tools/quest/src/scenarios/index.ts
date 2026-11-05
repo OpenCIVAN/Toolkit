@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import { helloWebxr } from './hello-webxr.ts';
+import { webcodecsSpike } from './webcodecs-spike.ts';
 import type { Scenario } from './types.ts';
 
-const ALL: readonly Scenario[] = [helloWebxr];
+const ALL: readonly Scenario[] = [helloWebxr, webcodecsSpike];
 
 export const SCENARIOS: ReadonlyMap<string, Scenario> = new Map(ALL.map((s) => [s.name, s]));
 

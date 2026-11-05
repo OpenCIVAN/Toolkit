@@ -30,6 +30,8 @@ export interface ScenarioOutcome {
   readonly checks: readonly Check[];
   readonly fps: number | null;
   readonly inXr: boolean | null;
+  /** Scenario-specific measurements, copied into the report as `data`. */
+  readonly data?: unknown;
 }
 
 export interface Scenario {

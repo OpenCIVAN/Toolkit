@@ -47,6 +47,7 @@ pnpm quest:check http://localhost:5173 --scenario hello-webxr   # in another
 | Name | Checks |
 |---|---|
 | `hello-webxr` | page loads; `window.__civa` appears; page is visible and receiving animation frames; (quest profile) Enter VR makes `inXr` true; average fps ≥ 72 (quest) or ≥ 30 (desktop), compared after rounding |
+| `webcodecs-spike` | M0.5 spike page (`/spike-webcodecs.html`): publishes `window.__civa.spike`; quest profile enters VR first and adds `start=xr` so timing happens inside the session; checks decoder support, all frames decoded, no decoder errors; **reports** decode and decode-to-texture times (not gated) in the report's `data`. See `docs/spikes/m0.5-webcodecs.md` |
 
 Scenarios live in `src/scenarios/`. Collaboration scenarios (`join-and-see`, `shared-edit`, …) arrive in P2 (`tests/collab/scenarios/`).
 

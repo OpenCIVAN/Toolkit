@@ -140,6 +140,7 @@ export async function check(
   const checks: Check[] = [];
   let fps: number | null = null;
   let inXr: boolean | null = null;
+  let data: unknown = null;
   try {
     const outcome = await scenario.run({
       page: connection.page,
@@ -150,6 +151,7 @@ export async function check(
     checks.push(...outcome.checks);
     fps = outcome.fps;
     inXr = outcome.inXr;
+    data = outcome.data ?? null;
   } catch (error) {
     checks.push({
       name: 'scenario',
@@ -181,6 +183,7 @@ export async function check(
     device,
     fps,
     inXr,
+    data,
     checks,
     console: classified,
     screenshot,

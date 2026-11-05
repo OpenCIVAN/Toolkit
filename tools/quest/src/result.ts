@@ -71,6 +71,8 @@ export interface CheckReport {
   readonly device: string | null;
   readonly fps: number | null;
   readonly inXr: boolean | null;
+  /** Scenario-specific measurements (for example a spike's timings), or null. */
+  readonly data: unknown;
   readonly checks: readonly Check[];
   readonly console: ClassifiedConsole;
   readonly screenshot: ScreenshotInfo | null;
