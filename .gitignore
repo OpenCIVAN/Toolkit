@@ -33,6 +33,10 @@ bench/results/
 !**/fixtures/**/*.h264
 !apps/client/public/clips/*.h264
 
+# Generated synthetic volumes and probe output (regenerate with services/render-worker/probes)
+bench/datasets/generated/
+probe-out/
+
 # GPU runner lock during studies (Testing §11)
 bench-lock
 
