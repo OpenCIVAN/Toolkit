@@ -7,6 +7,7 @@ on:
       - '**/*.md'
       - '.markdownlint-cli2.jsonc'
       - '.github/workflows/docs.yml'
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -23,8 +24,13 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint:md
-      - name: Link check (relative links only; external sites are checked weekly in audit.yml)
+      # Relative links only. node_modules is excluded: `pnpm install` above puts thousands of
+      # third-party READMEs on disk, and their broken links are not ours (first run failed on 20 of them).
+      - name: Link check (relative links only)
         uses: lycheeverse/lychee-action@v2
         with:
-          args: --offline --no-progress './**/*.md'
+          args: >-
+            --offline --no-progress
+            --exclude-path node_modules --exclude-path .pixi --exclude-path graphify-out
+            './**/*.md'
           fail: true
