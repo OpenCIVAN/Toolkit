@@ -28,8 +28,17 @@ const MODE: 'warp' | 'quad' = params.get('mode') === 'quad' ? 'quad' : 'warp';
 const SECONDS = Math.min(120, Math.max(2, Number(params.get('seconds') ?? 10) || 10));
 const WARMUP_MS = 2000;
 const START = params.get('start') === 'xr' ? 'xr' : 'now';
-const SOURCE_SIZE = params.get('size') === '512' ? 512 : 1024;
+// 512² by default: the analytic ray-cast of the source frame runs on the headset's CPU.
+const SOURCE_SIZE = params.get('size') === '1024' ? 1024 : 512;
 const CULL_RATIO = 0.05;
+
+// The recorded frame is built once, when this module loads, i.e. before React mounts and long
+// before the VR session starts. Building it inside the component froze the headset for seconds
+// exactly when the session was starting (the first Quest run never reported inXr).
+const buildStart = performance.now();
+const SOURCE_FRAME = renderSourceFrame(SOURCE_SIZE);
+const BUILD_MS = Math.round(performance.now() - buildStart);
+let mounts = 0;
 
 interface FrameRateSession {
   readonly frameRate?: number;
@@ -58,7 +67,7 @@ function WarpScene({
 }) {
   const gl = useThree((s) => s.gl);
   const m = useRef<Measurement>({
-    buildMs: null,
+    buildMs: BUILD_MS,
     startedAt: null,
     lastFrameAt: null,
     frameMs: [],
@@ -72,8 +81,7 @@ function WarpScene({
   const armed = useRef(START === 'now');
 
   const textures = useMemo(() => {
-    const t0 = performance.now();
-    const frame = renderSourceFrame(SOURCE_SIZE);
+    const frame = SOURCE_FRAME;
     const depth = new DataTexture(frame.depth, frame.size, frame.size, RedFormat, FloatType);
     depth.minFilter = NearestFilter;
     depth.magFilter = NearestFilter;
@@ -82,7 +90,6 @@ function WarpScene({
     colour.minFilter = LinearFilter;
     colour.magFilter = LinearFilter;
     colour.needsUpdate = true;
-    m.current.buildMs = Math.round(performance.now() - t0);
     return { depth, colour };
   }, []);
 
@@ -104,6 +111,7 @@ function WarpScene({
   );
 
   useEffect(() => {
+    mounts += 1; // more than 1 means the scene was remounted (StrictMode, XR provider)
     exposeCiva('spike', () => {
       const run = m.current;
       const session = gl.xr.getSession() as unknown as FrameRateSession | null;
@@ -116,6 +124,7 @@ function WarpScene({
         start: START,
         inXr: gl.xr.isPresenting,
         buildMs: run.buildMs,
+        mounts,
         done: run.done || run.fatal !== null,
         errors: run.fatal ? [run.fatal] : [],
         frames: run.frames,

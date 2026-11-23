@@ -8,6 +8,8 @@ import { spikeUrl } from './webcodecs-spike.ts';
 export interface SpikePageOptions {
   /** How long the page may take to publish `window.__civa.spike` (slow source-frame builds). */
   readonly hookTimeoutMs: number;
+  /** How long entering VR may take (default 10 s); a page that does heavy work on entry needs more. */
+  readonly enterVrTimeoutMs?: number;
   /** How long the measurement may take to report `done`. */
   readonly doneTimeoutMs: number;
 }
@@ -32,13 +34,23 @@ export async function runSpikePage<T extends { done: boolean }>(
   options: SpikePageOptions,
 ): Promise<SpikePageRun<T>> {
   const checks: Check[] = [];
-  const abort = (fps: number | null, inXr: boolean | null): SpikePageRun<T> => ({
-    checks,
-    fps,
-    inXr,
-    spike: null,
-    aborted: { checks, fps, inXr },
-  });
+  // On an early abort the page's own published state is attached, so a failure can be diagnosed
+  // from the report instead of by guessing.
+  const abort = async (fps: number | null, inXr: boolean | null): Promise<SpikePageRun<T>> => {
+    const snapshot = await page
+      .evaluate(() => {
+        const civa = (window as unknown as { __civa?: { spike?: unknown } }).__civa;
+        return civa?.spike ? JSON.parse(JSON.stringify(civa.spike)) : null;
+      })
+      .catch(() => null);
+    return {
+      checks,
+      fps,
+      inXr,
+      spike: null,
+      aborted: { checks, fps, inXr, data: snapshot },
+    };
+  };
   await page.goto(spikeUrl(url, profile.requireXr), { waitUntil: 'load', timeout: 30_000 });
 
   const hookReady = await page
@@ -82,7 +94,7 @@ export async function runSpikePage<T extends { done: boolean }>(
   if (!statsLive) return abort(null, null);
 
   if (profile.requireXr) {
-    const entered = await enterVr(page);
+    const entered = await enterVr(page, options.enterVrTimeoutMs);
     checks.push(entered);
     if (!entered.pass) return abort(null, false);
   }

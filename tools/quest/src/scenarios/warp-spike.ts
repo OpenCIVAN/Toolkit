@@ -32,9 +32,10 @@ export const warpSpike: Scenario = {
   description:
     'Run the T1 mesh-warp spike page (enter VR first on the quest profile) and report timings',
   async run(context: ScenarioContext): Promise<ScenarioOutcome> {
-    // building the 1024² source frame is slow on a headset CPU
+    // the source frame is built when the page loads, which is slow on a headset CPU
     const run = await runSpikePage<WarpData>(context, {
       hookTimeoutMs: 60_000,
+      enterVrTimeoutMs: 30_000,
       doneTimeoutMs: 180_000,
     });
     if (run.aborted) return run.aborted;
