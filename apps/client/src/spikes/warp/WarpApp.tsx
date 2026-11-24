@@ -36,9 +36,12 @@ const CULL_RATIO = 0.05;
 // frame time rises once N draws no longer fit, and the slope is the cost of one. `sweep=1` steps
 // through levels on its own (levels=1,2,4,... to change them) and reports each.
 const SWEEP = params.get('sweep') === '1';
-const LEVELS = (params.get('levels') ?? '1,2,4,8,16,32,64')
+const LEVELS = (params.get('levels') ?? '1,2,4,8,16,32')
   .split(',')
   .map((v) => Math.min(256, Math.max(1, Math.floor(Number(v)) || 1)));
+// Stop the sweep once a level is this slow (ms, p50): a headset GPU overloaded with 64 full-screen
+// warps can stall the browser, and by then the cost of one warp is already known.
+const STOP_P50_MS = 25;
 const SETTLE_MS = 1500;
 const LEVEL_MS = 3000;
 const COPIES = Math.min(256, Math.max(1, Math.floor(Number(params.get('copies') ?? 1)) || 1));
@@ -67,6 +70,8 @@ interface Measurement {
   frames: number;
   /** True between the end of the warm-up and the end of the measurement window. */
   measuring: boolean;
+  /** Sweep only: the sweep ended early because a level was too slow. */
+  stoppedEarly: boolean;
   done: boolean;
   fatal: string | null;
 }
@@ -88,6 +93,7 @@ function WarpScene({
     draws: 0,
     frames: 0,
     measuring: false,
+    stoppedEarly: false,
     done: false,
     fatal: null,
   });
@@ -153,6 +159,7 @@ function WarpScene({
         frameMs: summarize(run.frameMs),
         copies: copiesRef.current,
         sweep: SWEEP,
+        stoppedEarly: run.stoppedEarly,
         steps: SWEEP
           ? run.steps.map((s) => ({ copies: s.copies, frameMs: summarize(s.frameMs) }))
           : [],
@@ -198,10 +205,13 @@ function WarpScene({
     if (SWEEP) {
       const t = now - run.startedAt - WARMUP_MS;
       const index = Math.floor(t / (SETTLE_MS + LEVEL_MS));
-      if (index >= LEVELS.length) {
+      const previous = summarize(run.steps[level.current]?.frameMs ?? []);
+      const tooSlow = previous !== null && previous.p50 > STOP_P50_MS;
+      if (index >= LEVELS.length || (index !== level.current && tooSlow)) {
+        run.stoppedEarly = index < LEVELS.length;
         run.done = true;
         run.measuring = false;
-        onStatus('done');
+        onStatus(run.stoppedEarly ? 'done (stopped early: too slow)' : 'done');
         return;
       }
       if (index !== level.current) {

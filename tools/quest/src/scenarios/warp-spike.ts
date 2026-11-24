@@ -20,6 +20,7 @@ interface WarpData {
   readonly frameMs: Summary | null;
   readonly copies: number;
   readonly sweep: boolean;
+  readonly stoppedEarly?: boolean;
   readonly steps: readonly { readonly copies: number; readonly frameMs: Summary | null }[];
   readonly gpuTimerSupported: boolean;
   readonly gpuDrawMs: Summary | null;
@@ -64,7 +65,8 @@ export const warpSpike: Scenario = {
             (s) =>
               `${s.copies}x: ${s.frameMs ? `p50 ${s.frameMs.p50} / p95 ${s.frameMs.p95}` : 'no samples'}`,
           )
-          .join('; '),
+          .join('; ')
+          .concat(spike.stoppedEarly ? ' (stopped early: a level was too slow)' : ''),
       });
     }
     checks.push({
