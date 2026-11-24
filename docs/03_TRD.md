@@ -168,7 +168,7 @@ Binary messages. Little-endian. Every message starts with a common header:
 | `clusterId` | u16 | |
 | `tier` | u8 | 0 / 1 / 2 |
 | `specHash` | u64 | which render state this shows |
-| `docVersion` | bytes | CRDT frontier compiled into this frame (for "edit → pixels" latency) |
+| `docSeq` | u64 | Gateway `doc_updates.seq` compiled into this frame (for "edit → pixels" latency); this replaces the earlier `docVersion` frontier bytes, see Schema §5.3 |
 | `camPose` | pos + quat | cluster camera pose (session space) |
 | `proj` | 4×4 f32 | projection used |
 | `t_poseRecv`, `t_renderStart`, `t_renderEnd`, `t_encodeEnd` | f64 | telemetry |

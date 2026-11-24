@@ -1,0 +1,14 @@
+{
+  "description": "PONG: echoes the PING send time and adds the PING arrival time.",
+  "message": {
+    "type": "PONG",
+    "header": {
+      "seq": 8,
+      "tSendMs": 2345.25
+    },
+    "body": {
+      "pingTSendMs": 1234.5,
+      "tRecvMs": 2300.75
+    }
+  }
+}

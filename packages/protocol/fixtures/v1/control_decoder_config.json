@@ -1,0 +1,17 @@
+{
+  "description": "CONTROL decoder.config with an avcC description (msgpack bin).",
+  "message": {
+    "type": "CONTROL",
+    "header": {
+      "seq": 15,
+      "tSendMs": 3005
+    },
+    "body": {
+      "op": "decoder.config",
+      "codec": "avc1.64002A",
+      "width": 1920,
+      "height": 1080,
+      "descriptionHex": "0164002affe100086764002aacd9401e"
+    }
+  }
+}

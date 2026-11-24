@@ -15,7 +15,7 @@ Commands
   enter-vr                         click "Enter VR" on the open page
   metrics                          print window.__civa.stats of the open page
   shot                             adb screencap to quest-out/ (flags a black capture)
-  record [--seconds 15]            record the display with scrcpy (needs scrcpy; unverified)
+  record [--seconds 15]            record the display with scrcpy (needs scrcpy; video only)
   check <url> --scenario <name>    run a scenario, print JSON, exit 1 on failure
 
 Scenarios: ${[...SCENARIOS.keys()].join(', ')}

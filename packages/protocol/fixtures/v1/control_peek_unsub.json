@@ -1,0 +1,14 @@
+{
+  "description": "CONTROL peek.unsub (client to worker).",
+  "message": {
+    "type": "CONTROL",
+    "header": {
+      "seq": 14,
+      "tSendMs": 3004
+    },
+    "body": {
+      "op": "peek.unsub",
+      "targetUserId": "u-ada"
+    }
+  }
+}

@@ -20,7 +20,7 @@ Run from the repo root as `pnpm quest:<command>`; output is JSON on stdout.
 | `quest:enter-vr` | Click **Enter VR** on the open page (a CDP click counts as a user gesture) |
 | `quest:metrics` | Print `window.__civa.stats` of the open page (fps, frame ms, in-XR) |
 | `quest:shot` | `adb screencap` into `quest-out/`; flags a mostly-black capture |
-| `quest:record [--seconds 15]` | Record the display with `scrcpy` (needs scrcpy on `PATH`) |
+| `quest:record [--seconds 15]` | Record the display with `scrcpy`, video only (needs scrcpy on `PATH`; `--no-audio` is passed because a Quest refuses scrcpy's audio capture) |
 | `quest:check <url> --scenario <name>` | Run a scenario; prints a JSON report; exit code 1 on failure |
 
 The first time a command needs the page it runs `adb forward tcp:9222 localabstract:chrome_devtools_remote`. For a `localhost` URL, `check` also runs `adb reverse` for that port, so the Quest can reach your dev server over USB.
@@ -68,8 +68,8 @@ Unit tests use a fake `adb` and a PNG built in the test. The integration test dr
 **Verified on a Quest 2 (2026-11-05, Quest Browser 154):** `connectOverCDP` attaches through the forwarded socket, the CDP Enter VR click starts a session, the keep-awake override keeps the page rendering, and fps and console capture work. `hello-webxr` passed at about 120 fps.
 
 **Still open:**
-- Whether `screencap` shows an immersive session (Build Plan §5 asks M0.3 to find out). The one capture so far was 95 % black, which is plausible for a small cube on a black background, but nobody has looked at the image. Open the PNG from `quest-out/` and note whether the cube is visible.
-- That the scrcpy flags in `quest:record` match your scrcpy version.
+- ~~Whether `screencap` shows an immersive session~~ **answered 2026-11-24 (Quest 2, Quest Browser 154): yes.** The screenshots saved by `quest:check` for the M0.7 loop page and the M0.6 warp page (black ratios 0.41 to 0.79) both show the real immersive picture (user check), so `adb screencap` is usable evidence for a `check` run, and the 0.98 `suspectBlack` threshold needs no change: real VR pictures with a mostly dark background came in at 0.41 to 0.95 and were not flagged. `quest:record` (scrcpy) remains the way to see motion.
+- **`quest:record` works** (verified 2026-11-24, Quest 2, scrcpy 5.0.1, installed with `winget install Genymobile.scrcpy`; the winget install does not put scrcpy on `PATH` in an already open window, so open a new one or add the package's `scrcpy-win64-*` folder to `$env:Path`). The first run failed because scrcpy's audio capture is refused by the headset (`Cannot create AudioRecord`) and takes the recording down; `--no-audio` fixed it, and the mp4 plays and shows the immersive VR view. Use `quest:record` as the way to see what the headset shows.
 - Which of the keep-awake, the CDP click and the "page rendering" check was needed on its own; `--no-wake` lets you test the first.
 
 ## Known console warnings

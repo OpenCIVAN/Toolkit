@@ -1,0 +1,13 @@
+{
+  "description": "CONTROL keyframe.req (client to worker): no body fields.",
+  "message": {
+    "type": "CONTROL",
+    "header": {
+      "seq": 12,
+      "tSendMs": 3002
+    },
+    "body": {
+      "op": "keyframe.req"
+    }
+  }
+}

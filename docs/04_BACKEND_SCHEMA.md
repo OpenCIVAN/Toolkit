@@ -406,58 +406,82 @@ Encoding: positions as f32, quaternions as smallest-three 16-bit; ~120 bytes/use
 
 | Off | Size | Field | Notes |
 |---|---|---|---|
-| 0 | 2 | magic | `0xC1A0` |
-| 2 | 1 | version | `1` |
+| 0 | 2 | magic | `0xC1A0` (bytes `A0 C1` on the wire) |
+| 2 | 1 | version | `PROTOCOL_VERSION`, currently `1`; a decoder accepts only its own version |
 | 3 | 1 | type | 1 POSE_UP · 2 FRAME · 3 CONTROL · 4 PING · 5 PONG |
 | 4 | 4 | seq | u32 per direction |
-| 8 | 8 | t_send | f64 server-clock ms (client applies offset) |
+| 8 | 8 | t_send | f64 sender-clock ms (the receiver applies its clock offset, §5.1a) |
+
+**Decoding order and error codes.** A decoder checks, in this order: at least 16 bytes (`truncated`), magic (`bad_magic`), version (`unsupported_version`), type (`unknown_type`), then the body. Body errors are `truncated` (fewer bytes than the fixed part needs), `length_mismatch` (a fixed-size body with extra bytes, or a FRAME whose length fields do not add up to the bytes present) and `invalid_field` (a value out of range, an enum outside its set, a CONTROL body that fails validation). The same codes are used by the TypeScript and Python codecs and by `fixtures/v1/invalid.json` (§5.7). Nothing partial is ever returned.
+
+Reserved and padding bytes are written as zero and ignored on read; unknown flag bits are ignored on read and written as zero.
+
+### 5.1a PING and PONG (clock offset and round trip)
+
+PING has no body: its header carries the pinger's clock (`t1 = t_send`). PONG has a 16-byte body, so 32 bytes in total:
+
+| Off (after header) | Size | Field | Notes |
+|---|---|---|---|
+| 0 | 8 | pingTSend | f64: the PING's `t_send`, copied unchanged |
+| 8 | 8 | tRecv | f64: when the PING arrived, on the ponger's clock (`t2`) |
+
+The PONG header's `t_send` is its own send time (`t3`); the pinger notes the arrival time `t4`. Then `offset = ((t2 − t1) + (t3 − t4)) / 2` and `roundTrip = (t4 − t1) − (t3 − t2)`, every 2 s (TRD §4.3).
 
 ### 5.2 POSE_UP (client → worker), 104 bytes after header
 
-| Field | Type |
-|---|---|
-| head pos / quat | 3×f32 + 4×f32 |
-| predicted head pos / quat | 3×f32 + 4×f32 |
-| prediction Δt (ms) | f32 |
-| IPD (m) | f32 |
-| FOV L/R/U/D (rad) | 4×f32 |
-| viewport w, h | 2×u16 |
-| specHash | u64 |
-| flags | u32 (bit0 peek active, bit1 request keyframe, bit2 desktop) |
-| peekTarget cluster | u16 + pad |
+Poses are in session space (§7): metres, right-handed, y up, rotations as unit quaternions (x, y, z, w).
+
+| Off | Field | Type |
+|---|---|---|
+| 0 | head pos / quat | 3×f32 + 4×f32 |
+| 28 | predicted head pos / quat | 3×f32 + 4×f32 |
+| 56 | prediction Δt (ms) | f32 |
+| 60 | IPD (m) | f32 |
+| 64 | FOV L/R/U/D (rad) | 4×f32 |
+| 80 | viewport w, h | 2×u16 |
+| 84 | specHash | u64 |
+| 92 | flags | u32 (bit0 peek active, bit1 request keyframe, bit2 desktop) |
+| 96 | peekTarget cluster | u16 |
+| 98 | reserved | 6 bytes, zero (brings the body to 104, a multiple of 8) |
 
 ### 5.3 FRAME (worker → client)
 
-| Field | Type |
-|---|---|
-| clusterId | u16 |
-| tier | u8 |
-| flags | u8 (bit0 keyframe, bit1 peek stream, bit2 merge preview) |
-| specHash | u64 |
-| docSeq | u64 (Gateway `doc_updates.seq` compiled into this frame) |
-| cam pos / quat | 3×f32 + 4×f32 |
-| proj | 16×f32 |
-| near, far | 2×f32 |
-| t_poseRecv, t_renderStart, t_renderEnd, t_encodeEnd | 4×f64 |
-| colorLen | u32 |
-| depthW, depthH | 2×u16 |
-| depthEnc | u8 (0 none, 1 u16-linear-zstd, 2 u16-log-zstd) + 3 pad |
-| depthLen | u32 |
-| layerCount | u8 + 3 pad |
-| layers | layerCount × {atlasRect 4×u16, zNear f32, zFar f32} (T2) |
-| colorChunk | colorLen bytes (H.264 Annex B access unit) |
-| depthChunk | depthLen bytes |
+A fixed part of 172 bytes, then `layerCount` layers of 16 bytes, then `colorChunk`, then `depthChunk`. Offsets are after the header. `proj` is column-major (the order of three.js `Matrix4.elements`). All times are the worker's clock in ms.
+
+| Off | Field | Type |
+|---|---|---|
+| 0 | clusterId | u16 |
+| 2 | tier | u8 (0, 1 or 2) |
+| 3 | flags | u8 (bit0 keyframe, bit1 peek stream, bit2 merge preview) |
+| 4 | specHash | u64 |
+| 12 | docSeq | u64 (Gateway `doc_updates.seq` compiled into this frame) |
+| 20 | cam pos / quat | 3×f32 + 4×f32 |
+| 48 | proj | 16×f32 |
+| 112 | near, far | 2×f32 |
+| 120 | t_poseRecv, t_renderStart, t_renderEnd, t_encodeEnd | 4×f64 |
+| 152 | colorLen | u32 |
+| 156 | depthW, depthH | 2×u16 |
+| 160 | depthEnc | u8 (0 none, 1 u16-linear-zstd, 2 u16-log-zstd) + 3 pad |
+| 164 | depthLen | u32 |
+| 168 | layerCount | u8 (at most 16) + 3 pad |
+| 172 | layers | layerCount × {atlasRect 4×u16 (x, y, w, h), zNear f32, zFar f32} (T2), 16 bytes each |
+| then | colorChunk | colorLen bytes (H.264 Annex B access unit) |
+| then | depthChunk | depthLen bytes |
+
+The total FRAME body must be exactly `172 + 16·layerCount + colorLen + depthLen` bytes, otherwise `length_mismatch`.
 
 ### 5.4 CONTROL (both directions), msgpack body
 
-| `op` | Direction | Body |
+The body is exactly one msgpack map with an `op` key. Unknown ops, unknown keys and missing keys are `invalid_field`. For byte-identical encodings in every language, writers use the smallest integer and length encodings, write keys in the order listed here, and omit optional keys that are not set.
+
+| `op` | Direction | Body (keys in this order) |
 |---|---|---|
-| `cluster.assign` | W→C | `{ clusterId, tier, members: userId[] }` |
-| `tier.set` | W→C | `{ tier, reason }` |
+| `cluster.assign` | W→C | `{ clusterId: u16, tier: 0\|1\|2, members: userId[] }` |
+| `tier.set` | W→C | `{ tier: 0\|1\|2, reason: string }` |
 | `keyframe.req` | C→W | `{}` |
-| `peek.sub` / `peek.unsub` | C→W | `{ targetUserId }` |
-| `decoder.config` | W→C | `{ codec: 'avc1.64002A', width, height, description? }` |
-| `error` | W→C | `{ code, message }` |
+| `peek.sub` / `peek.unsub` | C→W | `{ targetUserId: string }` |
+| `decoder.config` | W→C | `{ codec: 'avc1.64002A', width: u16, height: u16, description?: bin }` |
+| `error` | W→C | `{ code: string, message: string }` |
 
 ### 5.5 Gateway ⇄ Worker (msgpack over local WS)
 
@@ -488,6 +512,12 @@ interface SchedulerConfig {
 ### 5.6 Planned experiment configuration
 
 The current policy enum and SQL session-mode presets are insufficient for the revised controlled studies. Before implementing the study runner, add explicit versioned configuration for branching, awareness, simple-clustering versus adaptive scheduling, prediction, hysteresis, and tier adaptation. B1 must be reproducibly selectable without changing safety checks. Persist the full configuration in each run manifest. These are planned schema/protocol extensions; this documentation revision does not claim that the current wire contract implements them.
+
+### 5.7 Fixtures and contract tests
+
+`packages/protocol/fixtures/v1/` holds one `name.json` (the decoded message) and one `name.bin` (its bytes) per message kind, an `invalid.json` (hex plus the expected error code) and a `manifest.json` (protocol version, magic, sizes, the list of fixtures). In the JSON, u64 values are `"0x…"` strings (16 hex digits) and byte strings are hex under a `…Hex` key; numbers are exactly representable as f32.
+
+The TypeScript codec writes the `.bin` files (`UPDATE_FIXTURES=1 pnpm vitest run packages/protocol`; a normal run fails if the committed files differ from what the codec produces). Both the TypeScript tests and the Python tests (`services/render-worker/tests/test_protocol_*.py`) check, for every fixture: decoding the `.bin` gives the `.json` message, and encoding the `.json` message gives the identical `.bin`; and every `invalid.json` case is rejected with the listed code. Any protocol change bumps `PROTOCOL_VERSION`, adds a new `fixtures/vN/` directory and keeps the old tests until they are removed deliberately (Testing §4).
 
 ## 6. Telemetry schema
 

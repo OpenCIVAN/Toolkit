@@ -1,0 +1,27 @@
+{
+  "protocolVersion": 1,
+  "magic": "0xC1A0",
+  "headerBytes": 16,
+  "poseUpBodyBytes": 104,
+  "frameFixedBytes": 172,
+  "layerBytes": 16,
+  "pongBodyBytes": 16,
+  "valid": [
+    "ping",
+    "pong",
+    "pose_up_vr",
+    "pose_up_desktop_peek",
+    "frame_t0",
+    "frame_t1",
+    "frame_t2",
+    "control_cluster_assign",
+    "control_tier_set",
+    "control_keyframe_req",
+    "control_peek_sub",
+    "control_peek_unsub",
+    "control_decoder_config",
+    "control_decoder_config_no_description",
+    "control_error"
+  ],
+  "invalid": "invalid.json"
+}

@@ -1,0 +1,14 @@
+{
+  "description": "CONTROL peek.sub (client to worker).",
+  "message": {
+    "type": "CONTROL",
+    "header": {
+      "seq": 13,
+      "tSendMs": 3003
+    },
+    "body": {
+      "op": "peek.sub",
+      "targetUserId": "u-ada"
+    }
+  }
+}

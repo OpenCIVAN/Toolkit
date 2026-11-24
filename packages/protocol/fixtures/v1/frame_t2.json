@@ -1,0 +1,85 @@
+{
+  "description": "FRAME tier 2 (depth layers): two layers, log depth, a peek stream of a merge preview.",
+  "message": {
+    "type": "FRAME",
+    "header": {
+      "seq": 3,
+      "tSendMs": 1040
+    },
+    "body": {
+      "clusterId": 65535,
+      "tier": 2,
+      "flags": {
+        "keyframe": false,
+        "peekStream": true,
+        "mergePreview": true
+      },
+      "camPosSession": [
+        1,
+        1.5,
+        1
+      ],
+      "camQuatSession": [
+        0,
+        0.5,
+        0,
+        0.5
+      ],
+      "projColumnMajor": [
+        1.5,
+        0,
+        0,
+        0,
+        0,
+        2,
+        0,
+        0,
+        0,
+        0,
+        -1.0625,
+        -1,
+        0,
+        0,
+        -0.25,
+        0
+      ],
+      "near": 0.25,
+      "far": 64,
+      "tPoseRecvMs": 1030,
+      "tRenderStartMs": 1031.5,
+      "tRenderEndMs": 1038,
+      "tEncodeEndMs": 1039.5,
+      "depth": {
+        "width": 8,
+        "height": 8,
+        "encoding": 2
+      },
+      "layers": [
+        {
+          "atlasRect": [
+            0,
+            0,
+            512,
+            512
+          ],
+          "zNear": 0.25,
+          "zFar": 2.5
+        },
+        {
+          "atlasRect": [
+            512,
+            0,
+            512,
+            512
+          ],
+          "zNear": 2.5,
+          "zFar": 8
+        }
+      ],
+      "specHash": "0x8000000000000001",
+      "docSeq": "0x00000000ffffffff",
+      "colorChunkHex": "0000000109f000000001",
+      "depthChunkHex": "abcd"
+    }
+  }
+}

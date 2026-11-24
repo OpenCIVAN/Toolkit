@@ -1,0 +1,53 @@
+{
+  "description": "POSE_UP from a headset, no flags; specHash above 2^53.",
+  "message": {
+    "type": "POSE_UP",
+    "header": {
+      "seq": 100,
+      "tSendMs": 50000.125
+    },
+    "body": {
+      "headPosSession": [
+        0.5,
+        1.625,
+        -0.25
+      ],
+      "headQuatSession": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "predictedHeadPosSession": [
+        0.5625,
+        1.625,
+        -0.25
+      ],
+      "predictedHeadQuatSession": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "predictionDtMs": 12.5,
+      "ipdMeters": 0.0625,
+      "fovRad": {
+        "left": 0.75,
+        "right": 0.75,
+        "up": 0.625,
+        "down": 0.875
+      },
+      "viewportPx": {
+        "width": 1832,
+        "height": 1920
+      },
+      "flags": {
+        "peekActive": false,
+        "requestKeyframe": false,
+        "desktop": false
+      },
+      "peekTargetClusterId": 0,
+      "specHash": "0x0123456789abcdef"
+    }
+  }
+}

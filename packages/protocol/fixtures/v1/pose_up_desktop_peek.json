@@ -1,0 +1,53 @@
+{
+  "description": "POSE_UP from the desktop client, peeking at cluster 3, requesting a key frame; maximum u64.",
+  "message": {
+    "type": "POSE_UP",
+    "header": {
+      "seq": 4294967295,
+      "tSendMs": 0
+    },
+    "body": {
+      "headPosSession": [
+        -1,
+        0.5,
+        2
+      ],
+      "headQuatSession": [
+        0,
+        0.5,
+        0,
+        0.5
+      ],
+      "predictedHeadPosSession": [
+        -1,
+        0.5,
+        2
+      ],
+      "predictedHeadQuatSession": [
+        0,
+        0.5,
+        0,
+        0.5
+      ],
+      "predictionDtMs": 0,
+      "ipdMeters": 0,
+      "fovRad": {
+        "left": 0.5,
+        "right": 0.5,
+        "up": 0.5,
+        "down": 0.5
+      },
+      "viewportPx": {
+        "width": 1280,
+        "height": 720
+      },
+      "flags": {
+        "peekActive": true,
+        "requestKeyframe": true,
+        "desktop": true
+      },
+      "peekTargetClusterId": 3,
+      "specHash": "0xffffffffffffffff"
+    }
+  }
+}

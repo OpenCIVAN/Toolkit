@@ -1,0 +1,64 @@
+{
+  "description": "FRAME tier 1 (colour + depth grid): a delta frame with a 4 x 2 zstd depth grid.",
+  "message": {
+    "type": "FRAME",
+    "header": {
+      "seq": 2,
+      "tSendMs": 1024.25
+    },
+    "body": {
+      "clusterId": 2,
+      "tier": 1,
+      "flags": {
+        "keyframe": false,
+        "peekStream": false,
+        "mergePreview": false
+      },
+      "camPosSession": [
+        0.25,
+        1.5,
+        -0.5
+      ],
+      "camQuatSession": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "projColumnMajor": [
+        1.5,
+        0,
+        0,
+        0,
+        0,
+        2,
+        0,
+        0,
+        0,
+        0,
+        -1.0625,
+        -1,
+        0,
+        0,
+        -0.25,
+        0
+      ],
+      "near": 0.125,
+      "far": 128,
+      "tPoseRecvMs": 1020.5,
+      "tRenderStartMs": 1021.25,
+      "tRenderEndMs": 1023.5,
+      "tEncodeEndMs": 1024,
+      "depth": {
+        "width": 4,
+        "height": 2,
+        "encoding": 1
+      },
+      "layers": [],
+      "specHash": "0x00000000deadbeef",
+      "docSeq": "0x000000000000002b",
+      "colorChunkHex": "0000000109f0000000016741",
+      "depthChunkHex": "28b52ffd2000010000ff"
+    }
+  }
+}

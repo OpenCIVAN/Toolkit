@@ -1,0 +1,15 @@
+{
+  "description": "CONTROL tier.set (worker to client).",
+  "message": {
+    "type": "CONTROL",
+    "header": {
+      "seq": 11,
+      "tSendMs": 3001.5
+    },
+    "body": {
+      "op": "tier.set",
+      "tier": 2,
+      "reason": "viewpoints diverged"
+    }
+  }
+}

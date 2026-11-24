@@ -1,0 +1,16 @@
+{
+  "description": "CONTROL decoder.config without the optional description (Annex B streams carry it in band).",
+  "message": {
+    "type": "CONTROL",
+    "header": {
+      "seq": 16,
+      "tSendMs": 3006
+    },
+    "body": {
+      "op": "decoder.config",
+      "codec": "avc1.64002A",
+      "width": 1920,
+      "height": 1080
+    }
+  }
+}
