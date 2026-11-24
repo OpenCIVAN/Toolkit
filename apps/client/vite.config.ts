@@ -13,6 +13,8 @@ export default defineConfig({
       input: {
         main: fileURLToPath(new URL('./index.html', import.meta.url)),
         'spike-webcodecs': fileURLToPath(new URL('./spike-webcodecs.html', import.meta.url)),
+        'spike-warp': fileURLToPath(new URL('./spike-warp.html', import.meta.url)),
+        'spike-e2e': fileURLToPath(new URL('./spike-e2e.html', import.meta.url)),
       },
     },
   },

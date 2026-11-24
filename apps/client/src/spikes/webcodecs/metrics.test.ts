@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import { describe, expect, it } from 'vitest';
-import { type FrameRecord, summarize, summarizeFrames } from './metrics.js';
+import { type FrameRecord, slowestFrames, summarize, summarizeFrames } from './metrics.js';
 
 describe('summarize', () => {
   it('returns null for no samples', () => {
@@ -58,5 +58,30 @@ describe('summarizeFrames', () => {
     ]);
     expect(s.decodeMs?.count).toBe(2);
     expect(s.decodeToTextureMs?.count).toBe(1);
+  });
+});
+
+describe('slowestFrames', () => {
+  const rec = (index: number, key: boolean, total: number | null): FrameRecord => ({
+    index,
+    key,
+    submitMs: 100 * index,
+    outputMs: 100 * index + 4,
+    uploadStartMs: 100 * index + 5,
+    uploadEndMs: 100 * index + 6,
+    gpuDoneMs: total === null ? null : 100 * index + total,
+  });
+
+  it('lists the slowest frames first and skips frames that never reached the GPU', () => {
+    const rows = slowestFrames(
+      [rec(0, true, 90), rec(1, false, 17), rec(2, false, null), rec(3, false, 40)],
+      2,
+    );
+    expect(rows.map((r) => r.index)).toEqual([0, 3]);
+    expect(rows[0]).toEqual({ index: 0, key: true, decodeMs: 4, decodeToTextureMs: 90 });
+  });
+
+  it('returns fewer rows when there are fewer frames', () => {
+    expect(slowestFrames([rec(0, false, 20)], 10)).toHaveLength(1);
   });
 });

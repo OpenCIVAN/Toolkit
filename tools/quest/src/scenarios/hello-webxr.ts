@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
-import { clickEnterVr, readRendering, readStats } from '../cdp.ts';
+import { readRendering, readStats } from '../cdp.ts';
 import type { Check } from '../result.ts';
+import { enterVr } from './enter-vr.ts';
 import type { Scenario, ScenarioContext, ScenarioOutcome } from './types.ts';
 
 /** M0.2 page: load, enter VR, hold the refresh rate. Pass test of M0.3 (Build Plan §9). */
@@ -40,31 +41,7 @@ export const helloWebxr: Scenario = {
     });
     if (!renderingOk) return { checks, fps: null, inXr: null };
 
-    if (profile.requireXr) {
-      let entered = false;
-      let detail: string;
-      let clicked = false;
-      try {
-        await clickEnterVr(page);
-        clicked = true;
-        await page.waitForFunction(
-          () =>
-            (window as unknown as { __civa?: { stats?: { inXr?: boolean } } }).__civa?.stats
-              ?.inXr === true,
-          undefined,
-          { timeout: 10_000 },
-        );
-        entered = true;
-        detail = 'immersive session active';
-      } catch (error) {
-        const reason =
-          error instanceof Error ? (error.message.split('\n')[0] ?? 'failed') : 'failed';
-        detail = clicked
-          ? 'clicked Enter VR but no immersive session started within 10 s (no WebXR, or the browser refused the request)'
-          : `could not click the Enter VR button: ${reason}`;
-      }
-      checks.push({ name: 'enter VR', pass: entered, detail });
-    }
+    if (profile.requireXr) checks.push(await enterVr(page));
 
     await page.waitForTimeout(sampleSeconds * 1000);
     const stats = await readStats(page);

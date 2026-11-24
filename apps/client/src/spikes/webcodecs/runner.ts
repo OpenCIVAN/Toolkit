@@ -1,6 +1,12 @@
 // SPDX-License-Identifier: BSD-3-Clause
 import type { AccessUnit } from './annexb.js';
-import { type FrameRecord, type FrameStats, summarizeFrames } from './metrics.js';
+import {
+  type FrameRecord,
+  type FrameStats,
+  type SlowFrame,
+  slowestFrames,
+  summarizeFrames,
+} from './metrics.js';
 
 /** What the runner needs from a decoded frame: its timestamp in microseconds. */
 export interface DecodedFrame {
@@ -45,6 +51,8 @@ export interface RunnerResult {
   readonly counts: RunnerCounts;
   readonly errors: readonly string[];
   readonly stats: FrameStats;
+  /** The ten slowest frames (submit → fence), to tell warm-up from recurring stalls. */
+  readonly slowest: readonly SlowFrame[];
 }
 
 export interface SpikeRunner {
@@ -189,6 +197,7 @@ export function createSpikeRunner<F extends DecodedFrame, Fence>(
         counts: { submitted: nextIndex, decoded, uploaded, dropped },
         errors,
         stats: summarizeFrames(records),
+        slowest: slowestFrames(records, 10),
       };
     },
 

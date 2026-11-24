@@ -1,0 +1,16 @@
+{
+  "name": "@civa/e2e-loop",
+  "version": "0.0.0",
+  "private": true,
+  "description": "M0.7 throwaway bridge: headset WebSocket <-> render worker process. Deleted or replaced after the P0 gate.",
+  "license": "BSD-3-Clause",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "bridge": "node src/bridge.ts",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json"
+  }
+}
