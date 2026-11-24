@@ -1,0 +1,15 @@
+{
+  "description": "CONTROL error (worker to client), with a non-ASCII message.",
+  "message": {
+    "type": "CONTROL",
+    "header": {
+      "seq": 17,
+      "tSendMs": 3007
+    },
+    "body": {
+      "op": "error",
+      "code": "decoder_unsupported",
+      "message": "codec ünsupported: naïve"
+    }
+  }
+}

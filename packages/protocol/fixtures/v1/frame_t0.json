@@ -1,0 +1,64 @@
+{
+  "description": "FRAME tier 0 (stereo video only): a key frame with no depth and no layers.",
+  "message": {
+    "type": "FRAME",
+    "header": {
+      "seq": 1,
+      "tSendMs": 1010.5
+    },
+    "body": {
+      "clusterId": 1,
+      "tier": 0,
+      "flags": {
+        "keyframe": true,
+        "peekStream": false,
+        "mergePreview": false
+      },
+      "camPosSession": [
+        0,
+        1.5,
+        0
+      ],
+      "camQuatSession": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "projColumnMajor": [
+        1.5,
+        0,
+        0,
+        0,
+        0,
+        2,
+        0,
+        0,
+        0,
+        0,
+        -1.0625,
+        -1,
+        0,
+        0,
+        -0.25,
+        0
+      ],
+      "near": 0.125,
+      "far": 128,
+      "tPoseRecvMs": 1000.5,
+      "tRenderStartMs": 1001.25,
+      "tRenderEndMs": 1010.5,
+      "tEncodeEndMs": 1013.75,
+      "depth": {
+        "width": 0,
+        "height": 0,
+        "encoding": 0
+      },
+      "layers": [],
+      "specHash": "0x00000000deadbeef",
+      "docSeq": "0x000000000000002a",
+      "colorChunkHex": "0000000109f0000000016764002a",
+      "depthChunkHex": ""
+    }
+  }
+}

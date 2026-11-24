@@ -1,0 +1,19 @@
+{
+  "description": "CONTROL cluster.assign (worker to client).",
+  "message": {
+    "type": "CONTROL",
+    "header": {
+      "seq": 10,
+      "tSendMs": 3000
+    },
+    "body": {
+      "op": "cluster.assign",
+      "clusterId": 2,
+      "tier": 1,
+      "members": [
+        "u-ada",
+        "u-grace"
+      ]
+    }
+  }
+}

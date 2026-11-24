@@ -1,11 +1,14 @@
 // SPDX-License-Identifier: BSD-3-Clause
 /**
- * Single source of truth for wire formats: TS types, zod schemas, binary codecs, filter schemas, fixtures. Header codec lands in M1.1.
- *
- * Skeleton from M0.1 (monorepo bootstrap). Real code lands in the module named above.
+ * Single source of truth for wire formats (M1.1: the media channel). The Python mirror is
+ * `services/render-worker/render_worker/protocol`; both are held to `fixtures/v1`.
  */
-/**
- * Wire protocol version (Schema §5). Bumped on every protocol change, with new fixtures (Dev Rules §5).
- * 0 = pre-release placeholder until M1.1 defines the header codec.
- */
-export const PROTOCOL_VERSION = 0;
+export * from './constants.js';
+export * from './errors.js';
+export type { Quat, Vec3 } from './binary.js';
+export type { Header } from './header.js';
+export { type Pong, ntpEstimate } from './ping.js';
+export type { PoseUp } from './pose.js';
+export type { DepthEncoding, Frame, Layer, Tier } from './frame.js';
+export { CONTROL_DIRECTION, type Control, ControlSchema, type ControlOp } from './control.js';
+export { type Message, decodeMessage, encodeMessage } from './message.js';

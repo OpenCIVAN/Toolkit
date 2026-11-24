@@ -1,0 +1,10 @@
+{
+  "description": "PING: header only.",
+  "message": {
+    "type": "PING",
+    "header": {
+      "seq": 7,
+      "tSendMs": 1234.5
+    }
+  }
+}
