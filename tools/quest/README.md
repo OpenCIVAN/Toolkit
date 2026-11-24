@@ -20,7 +20,7 @@ Run from the repo root as `pnpm quest:<command>`; output is JSON on stdout.
 | `quest:enter-vr` | Click **Enter VR** on the open page (a CDP click counts as a user gesture) |
 | `quest:metrics` | Print `window.__civa.stats` of the open page (fps, frame ms, in-XR) |
 | `quest:shot` | `adb screencap` into `quest-out/`; flags a mostly-black capture |
-| `quest:record [--seconds 15]` | Record the display with `scrcpy` (needs scrcpy on `PATH`) |
+| `quest:record [--seconds 15]` | Record the display with `scrcpy`, video only (needs scrcpy on `PATH`; `--no-audio` is passed because a Quest refuses scrcpy's audio capture) |
 | `quest:check <url> --scenario <name>` | Run a scenario; prints a JSON report; exit code 1 on failure |
 
 The first time a command needs the page it runs `adb forward tcp:9222 localabstract:chrome_devtools_remote`. For a `localhost` URL, `check` also runs `adb reverse` for that port, so the Quest can reach your dev server over USB.
@@ -69,7 +69,7 @@ Unit tests use a fake `adb` and a PNG built in the test. The integration test dr
 
 **Still open:**
 - Whether `screencap` shows an immersive session (Build Plan §5 asks M0.3 to find out). The one capture so far was 95 % black, which is plausible for a small cube on a black background, but nobody has looked at the image. Open the PNG from `quest-out/` and note whether the cube is visible.
-- That the scrcpy flags in `quest:record` match your scrcpy version.
+- `quest:record` on a Quest 2 with scrcpy 5.0.1: the first run (2026-11-24) failed because scrcpy's audio capture is refused by the headset (`Cannot create AudioRecord`) and takes the recording down; `--no-audio` is now passed. Whether the resulting mp4 shows the immersive view is still to be confirmed on a device.
 - Which of the keep-awake, the CDP click and the "page rendering" check was needed on its own; `--no-wake` lets you test the first.
 
 ## Known console warnings

@@ -93,8 +93,9 @@ export async function shot(deps: CommandDeps, options: CommandOptions): Promise<
 }
 
 /**
- * Records the headset display with scrcpy. UNVERIFIED on a device (Build Plan §5 says M0.3 must
- * check whether screencap or scrcpy works in immersive mode); needs scrcpy on PATH.
+ * Records the headset display with scrcpy (needs scrcpy on PATH). `--no-audio` is required on a
+ * Quest: scrcpy's audio capture fails there ("Cannot create AudioRecord") and takes the whole
+ * recording down with it (seen with scrcpy 5.0.1 on a Quest 2, 2026-11-24).
  */
 export async function record(
   deps: CommandDeps,
@@ -107,6 +108,7 @@ export async function record(
   await deps.exec('scrcpy', [
     '--serial',
     serial,
+    '--no-audio',
     '--record',
     path,
     '--time-limit',
