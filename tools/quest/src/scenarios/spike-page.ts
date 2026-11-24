@@ -57,7 +57,7 @@ export async function runSpikePage<T extends { done: boolean }>(
     .waitForFunction(
       () => (window as unknown as { __civa?: { spike?: unknown } }).__civa?.spike !== undefined,
       undefined,
-      { timeout: options.hookTimeoutMs },
+      { timeout: options.hookTimeoutMs, polling: 250 },
     )
     .then(() => true)
     .catch(() => false);
@@ -105,7 +105,7 @@ export async function runSpikePage<T extends { done: boolean }>(
         (window as unknown as { __civa?: { spike?: { done?: boolean } } }).__civa?.spike?.done ===
         true,
       undefined,
-      { timeout: options.doneTimeoutMs },
+      { timeout: options.doneTimeoutMs, polling: 250 },
     )
     .then(() => true)
     .catch(() => false);

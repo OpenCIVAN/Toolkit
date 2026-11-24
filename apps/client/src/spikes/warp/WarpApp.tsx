@@ -31,6 +31,17 @@ const START = params.get('start') === 'xr' ? 'xr' : 'now';
 // 512² by default: the analytic ray-cast of the source frame runs on the headset's CPU.
 const SOURCE_SIZE = params.get('size') === '1024' ? 1024 : 512;
 const CULL_RATIO = 0.05;
+// The Quest Browser has no GPU timer, and the display's refresh rate caps the frame time, so one warp
+// draw per eye hides its cost under the vsync. `copies=N` draws N overlapping warps per eye; the
+// frame time rises once N draws no longer fit, and the slope is the cost of one. `sweep=1` steps
+// through levels on its own (levels=1,2,4,... to change them) and reports each.
+const SWEEP = params.get('sweep') === '1';
+const LEVELS = (params.get('levels') ?? '1,2,4,8,16,32,64')
+  .split(',')
+  .map((v) => Math.min(256, Math.max(1, Math.floor(Number(v)) || 1)));
+const SETTLE_MS = 1500;
+const LEVEL_MS = 3000;
+const COPIES = Math.min(256, Math.max(1, Math.floor(Number(params.get('copies') ?? 1)) || 1));
 
 // The recorded frame is built once, when this module loads, i.e. before React mounts and long
 // before the VR session starts. Building it inside the component froze the headset for seconds
@@ -50,6 +61,8 @@ interface Measurement {
   startedAt: number | null;
   lastFrameAt: number | null;
   frameMs: number[];
+  /** Sweep only: frame times per level. */
+  steps: { copies: number; frameMs: number[] }[];
   draws: number;
   frames: number;
   /** True between the end of the warm-up and the end of the measurement window. */
@@ -71,6 +84,7 @@ function WarpScene({
     startedAt: null,
     lastFrameAt: null,
     frameMs: [],
+    steps: LEVELS.map((copies) => ({ copies, frameMs: [] })),
     draws: 0,
     frames: 0,
     measuring: false,
@@ -79,6 +93,10 @@ function WarpScene({
   });
   const timer = useMemo(() => new GpuTimer(gl.getContext() as WebGL2RenderingContext), [gl]);
   const armed = useRef(START === 'now');
+  const [copies, setCopies] = useState(SWEEP ? (LEVELS[0] ?? 1) : COPIES);
+  const level = useRef(0);
+  const copiesRef = useRef(copies); // read by the published state without re-running the effect
+  copiesRef.current = copies;
 
   const textures = useMemo(() => {
     const frame = SOURCE_FRAME;
@@ -98,6 +116,9 @@ function WarpScene({
       new ShaderMaterial({
         vertexShader: warpVertexShader,
         fragmentShader: warpFragmentShader,
+        // every fragment of every copy must run, so the cost of the copies adds up
+        depthTest: false,
+        depthWrite: false,
         uniforms: {
           uDepth: { value: textures.depth },
           uColour: { value: textures.colour },
@@ -130,6 +151,11 @@ function WarpScene({
         frames: run.frames,
         drawsPerFrame: run.frames > 0 ? Math.round((run.draws / run.frames) * 100) / 100 : null,
         frameMs: summarize(run.frameMs),
+        copies: copiesRef.current,
+        sweep: SWEEP,
+        steps: SWEEP
+          ? run.steps.map((s) => ({ copies: s.copies, frameMs: summarize(s.frameMs) }))
+          : [],
         gpuTimerSupported: timer.supported,
         gpuDrawMs: timer.summary(),
         gpuTimerDisjoint: timer.disjointCount,
@@ -165,10 +191,29 @@ function WarpScene({
       run.lastFrameAt = now;
       return;
     }
-    if (run.lastFrameAt !== null) run.frameMs.push(now - run.lastFrameAt);
+    const frame = run.lastFrameAt === null ? null : now - run.lastFrameAt;
     run.lastFrameAt = now;
     run.frames += 1;
     run.measuring = true;
+    if (SWEEP) {
+      const t = now - run.startedAt - WARMUP_MS;
+      const index = Math.floor(t / (SETTLE_MS + LEVEL_MS));
+      if (index >= LEVELS.length) {
+        run.done = true;
+        run.measuring = false;
+        onStatus('done');
+        return;
+      }
+      if (index !== level.current) {
+        level.current = index;
+        setCopies(LEVELS[index] ?? 1); // rare (every few seconds), not per frame
+        onStatus(`sweep: ${LEVELS[index]} warps per eye`);
+      }
+      const inLevel = t - index * (SETTLE_MS + LEVEL_MS);
+      if (frame !== null && inLevel >= SETTLE_MS) run.steps[index]?.frameMs.push(frame);
+      return;
+    }
+    if (frame !== null) run.frameMs.push(frame);
     // On a desktop there is no head to move: sway the camera so the warp has parallax to show.
     if (!state.gl.xr.isPresenting) state.camera.position.x = Math.sin(now / 700) * 0.12;
     if (now - run.startedAt >= WARMUP_MS + SECONDS * 1000) {
@@ -185,16 +230,38 @@ function WarpScene({
   };
   const onAfterRender = () => timer.end();
 
-  return MODE === 'warp' ? (
-    <mesh frustumCulled={false} onBeforeRender={onBeforeRender} onAfterRender={onAfterRender}>
-      <planeGeometry args={[1, 1, GRID, GRID]} />
-      <primitive object={material} attach="material" />
-    </mesh>
-  ) : (
-    <mesh position={[0, 1.6, -1.5]} onBeforeRender={onBeforeRender} onAfterRender={onAfterRender}>
-      <planeGeometry args={[1.7, 1.7]} />
-      <meshBasicMaterial map={textures.colour} toneMapped={false} />
-    </mesh>
+  const indices = Array.from({ length: copies }, (_, i) => i);
+  return (
+    <>
+      {indices.map((i) =>
+        MODE === 'warp' ? (
+          <mesh
+            key={i}
+            frustumCulled={false}
+            onBeforeRender={onBeforeRender}
+            onAfterRender={onAfterRender}
+          >
+            <planeGeometry args={[1, 1, GRID, GRID]} />
+            <primitive object={material} attach="material" />
+          </mesh>
+        ) : (
+          <mesh
+            key={i}
+            position={[0, 1.6, -1.5]}
+            onBeforeRender={onBeforeRender}
+            onAfterRender={onAfterRender}
+          >
+            <planeGeometry args={[1.7, 1.7]} />
+            <meshBasicMaterial
+              map={textures.colour}
+              toneMapped={false}
+              depthTest={false}
+              depthWrite={false}
+            />
+          </mesh>
+        ),
+      )}
+    </>
   );
 }
 

@@ -18,7 +18,8 @@ export async function enterVr(page: Page, timeoutMs = 10_000): Promise<Check> {
         (window as unknown as { __civa?: { stats?: { inXr?: boolean } } }).__civa?.stats?.inXr ===
         true,
       undefined,
-      { timeout: timeoutMs },
+      // timer-based polling: the default (animation frames) can stall while the headset is presenting
+      { timeout: timeoutMs, polling: 250 },
     );
     return { name: 'enter VR', pass: true, detail: 'immersive session active' };
   } catch (error) {

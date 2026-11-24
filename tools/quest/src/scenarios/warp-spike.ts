@@ -18,6 +18,9 @@ interface WarpData {
   readonly errors: readonly string[];
   readonly drawsPerFrame: number | null;
   readonly frameMs: Summary | null;
+  readonly copies: number;
+  readonly sweep: boolean;
+  readonly steps: readonly { readonly copies: number; readonly frameMs: Summary | null }[];
   readonly gpuTimerSupported: boolean;
   readonly gpuDrawMs: Summary | null;
   readonly display: { readonly frameRate: number | null };
@@ -52,6 +55,18 @@ export const warpSpike: Scenario = {
       pass: true,
       detail: `${spike.mode} grid ${spike.grid}: ${fmt(spike.frameMs)}; display ${spike.display.frameRate ?? 'unknown'} Hz`,
     });
+    if (spike.sweep) {
+      checks.push({
+        name: 'sweep',
+        pass: true,
+        detail: spike.steps
+          .map(
+            (s) =>
+              `${s.copies}x: ${s.frameMs ? `p50 ${s.frameMs.p50} / p95 ${s.frameMs.p95}` : 'no samples'}`,
+          )
+          .join('; '),
+      });
+    }
     checks.push({
       name: 'gpu time per draw',
       pass: true,
